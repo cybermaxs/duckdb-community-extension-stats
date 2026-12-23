@@ -62,8 +62,11 @@ def archive_paths(today: date, backfill: bool) -> list[str]:
 
 
 def load() -> tuple:
-    with duckdb.connect(str(WAREHOUSE)) as db:
-        db.execute("create schema if not exists raw")
+    # Rebuilt from data/raw every time. dbt bundles an older DuckDB than ours, which
+    # cannot read the newest file format, so write one that both understand.
+    WAREHOUSE.unlink(missing_ok=True)
+    with duckdb.connect(str(WAREHOUSE), config={"storage_compatibility_version": "v1.4.0"}) as db:
+        db.execute("create schema raw")
         db.execute(
             """
             create or replace table raw.snapshots as
