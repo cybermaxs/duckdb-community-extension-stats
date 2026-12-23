@@ -10,6 +10,7 @@ import argparse
 import io
 import json
 import os
+import re
 import tarfile
 import urllib.error
 import urllib.request
@@ -22,12 +23,18 @@ import yaml
 
 BASE = "https://community-extensions.duckdb.org"
 DESCRIPTIONS = "https://codeload.github.com/duckdb/community-extensions/tar.gz/refs/heads/main"
+RELEASES = "https://api.github.com/repos/duckdb/duckdb/releases?per_page=100"
 DATABASE = Path(__file__).resolve().parent.parent / "data" / "extension_stats.duckdb"
 
 
 def fetch(path: str) -> bytes | None:
     """Return the file, or None if DuckDB does not have it. Other errors stop the run."""
-    request = urllib.request.Request(path if path.startswith("https://") else f"{BASE}/{path}", headers={"User-Agent": "extension-stats"})
+    url = path if path.startswith("https://") else f"{BASE}/{path}"
+    headers = {"User-Agent": "extension-stats"}
+    # GitHub allows few anonymous API calls, and its own runners share that allowance.
+    if url.startswith("https://api.github.com/") and os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+    request = urllib.request.Request(url, headers=headers)
     for attempt in range(3):
         try:
             with urllib.request.urlopen(request, timeout=30) as response:
@@ -93,6 +100,26 @@ def save_descriptions(db: duckdb.DuckDBPyConnection) -> None:
     db.execute("commit")
 
 
+def save_releases(db: duckdb.DuckDBPyConnection) -> None:
+    """Store DuckDB's release dates. Nice to have, so problems keep yesterday's version."""
+    try:
+        rows = [
+            [release["tag_name"][1:], release["published_at"][:10]]
+            for release in json.loads(fetch(RELEASES) or b"[]")
+            if re.fullmatch(r"v\d+\.\d+\.\d+", release["tag_name"]) and not release["draft"] and not release["prerelease"]
+        ]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"::warning::Releases not updated: {error!r}")
+        return
+    if not rows:
+        print("::warning::Releases not updated: none found")
+        return
+    db.execute("begin")
+    db.execute("delete from raw.releases")
+    db.executemany("insert into raw.releases values (?, ?)", rows)
+    db.execute("commit")
+
+
 def archive_paths(db: duckdb.DuckDBPyConnection, today: date, backfill: bool) -> list[str]:
     if backfill:
         # Older files zero-pad the week number, so try both spellings.
@@ -124,7 +151,9 @@ def main() -> None:
             "create table if not exists raw.extension_info"
             " (extension varchar, description varchar, language varchar, github_repo varchar)"
         )
+        db.execute("create table if not exists raw.releases (version varchar, released_on date)")
         save_descriptions(db)
+        save_releases(db)
         with ThreadPoolExecutor(8) as pool:
             bodies = [b for b in pool.map(fetch, archive_paths(db, snapshot_date(latest), args.backfill)) if b]
         added = sum([save(db, body) for body in sorted([*bodies, latest], key=snapshot_date)])

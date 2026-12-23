@@ -27,6 +27,8 @@ jobs:
       - id: ingest
         name: Ingest
         run: uv run python pipeline/ingest.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Build and check the tables
         run: uv run python pipeline/transform.py
       - name: Save the database
@@ -36,7 +38,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/extension_stats.duckdb
-          git commit -m "Update data $(date -u +%F)"
+          git commit -m "chore(data): update to $(date -u +%F)"
           git push
       - id: pages
         uses: actions/configure-pages@v6.0.0

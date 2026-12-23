@@ -34,6 +34,7 @@ def main() -> None:
             from period_totals order by period_days
             """
         ).fetchall()
+        releases = db.sql("select version, released_on::varchar from releases order by released_on").fetchall()
         extensions = db.sql(
             """
             select extension, first_seen::varchar, best_normal_week, is_listed, description, language, github_repo
@@ -61,6 +62,7 @@ def main() -> None:
     data = {
         "weeks": [dict(zip(("d", "total", "bg", "flag", "typical"), w)) for w in weeks],
         "periods": {p[0]: dict(zip(("from", "to", "total", "chg", "bg", "odd"), p[1:])) for p in periods},
+        "releases": releases,
         # Each period holds: now, share, rank, weekly, before, change, x, xBefore, isNew
         "extensions": [
             dict(zip(("name", "first", "best", "listed", "desc", "lang", "repo"), e), p=figures[e[0]], series=series[e[0]])

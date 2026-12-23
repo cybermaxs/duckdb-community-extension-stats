@@ -42,5 +42,8 @@ from (
 )
 
 union all
+select 'releases are unique', count(*) - count(distinct version) from releases
+
+union all
 select 'shares add up to 100%', count(*)
 from (select period_days from extension_periods group by period_days having abs(sum(share) - 1) > 0.01);

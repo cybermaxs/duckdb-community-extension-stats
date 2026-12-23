@@ -10,8 +10,8 @@ An unofficial dashboard of [DuckDB community extension](https://duckdb.org/commu
 
 GitHub Actions runs this every morning, after DuckDB updates its numbers:
 
-1. **Ingest** (`pipeline/ingest.py`): adds DuckDB's latest numbers to `data/extension_stats.duckdb`, plus any recent weeks it lacks. It also saves each extension's description from the [community repository](https://github.com/duckdb/community-extensions).
-2. **Transform** (`pipeline/transform.py`): runs the numbered files in `sql/`, which clean the data, mark distorted weeks and compare each extension with its typical week. Then it runs `sql/checks.sql`. If a check fails, the site keeps yesterday's version.
+1. **Ingest** (`pipeline/ingest.py`): adds DuckDB's latest numbers to `data/extension_stats.duckdb`, plus any recent weeks it lacks. It also saves what each extension does, from the [community repository](https://github.com/duckdb/community-extensions), and DuckDB's [release dates](https://github.com/duckdb/duckdb/releases).
+2. **Transform** (`pipeline/transform.py`): runs the numbered files in `sql/`, which clean the data, mark distorted weeks and compare each extension with its typical week. Then it runs `sql/checks.sql`. If a model or check fails, the tables and the site keep yesterday's version. To add a table, add a numbered file.
 3. **Publish** (`pipeline/build_site.py`): writes the results next to the static page in `site/` and deploys to GitHub Pages.
 
 `data/extension_stats.duckdb` holds everything, and the updated file is committed daily:
@@ -20,11 +20,13 @@ GitHub Actions runs this every morning, after DuckDB updates its numbers:
 |---|---|
 | `raw.snapshots` | extension and published file, as published |
 | `raw.extension_info` | extension, with what it does |
+| `raw.releases` | DuckDB release |
 | `weeks` | week, with totals and distorted weeks marked |
 | `weekly_downloads` | extension and week |
 | `period_totals` | period: last 7, 30 or 90 days |
 | `extension_periods` | extension and period |
 | `extensions` | extension, with its rank, share and change against a typical week |
+| `releases` | DuckDB release since November 2025, without fixes for older versions |
 
 ## Run it locally
 
@@ -61,7 +63,9 @@ Add options to the address, for example `?compare=gsheets,h3&range=6m&scale=line
 
 - They count downloads, not users. CI jobs and mirrors are included.
 - Most extensions get a similar number of downloads each week, probably from automated traffic. The page calls the median the "background level" and compares new extensions with it.
-- Weeks when nearly every extension jumped or dropped together are marked, and left out of "typical week" figures.
+- Weeks when nearly every extension jumped or dropped together are marked, and left out of "typical week" figures and comparisons.
+- DuckDB releases often lift every extension at once, because each version needs its own builds. The biggest case is DuckDB 2.0, released on 21 October 2026: total downloads rose about 5 times in two weeks, then fell back. The share chart hides those two weeks.
+- The week to 13 December 2026 is unusually low for almost everything. DuckDB's logs may be incomplete.
 - Everything starts on 16 November 2025, because DuckDB's archive has holes before that.
 - DuckDB only publishes 7-day totals, so "30 days" is really the last 4 full weeks and "90 days" the last 13.
 
@@ -75,6 +79,10 @@ FROM stats.weekly_downloads
 WHERE extension = 'h3'
 ORDER BY week_date;
 ```
+
+## Contributing
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/), such as `feat: add a chart` or `fix: correct a label`.
 
 ## License
 
