@@ -2,7 +2,7 @@
 
 An unofficial dashboard of [DuckDB community extension](https://duckdb.org/community_extensions/) downloads: what is popular now, which new extensions are taking off, and weekly trends.
 
-**[Open the dashboard](https://cybermaxs.github.io/-duckdb-community-extension-stats/)**
+**[Open the dashboard](https://cybermaxs.github.io/duckdb-community-extension-stats/)**
 
 ![Dashboard preview](og.png)
 
