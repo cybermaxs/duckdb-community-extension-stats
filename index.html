@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DuckDB community extension downloads</title>
+<meta name="description" content="Which DuckDB community extensions are most downloaded, which new ones are taking off, and how that changes week by week.">
+<meta property="og:type" content="website"><meta property="og:title" content="DuckDB community extension downloads">
+<meta property="og:description" content="Which DuckDB community extensions are most downloaded, which new ones are taking off, and how that changes week by week."><meta property="og:url" content="https://cybermaxs.github.io/-duckdb-community-extension-stats/">
+<meta property="og:image" content="https://cybermaxs.github.io/-duckdb-community-extension-stats/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 9h3v5H2zM6.500 5h3v9h-3zM11 2h3v12h-3z' fill='%23257de0'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;--page:#f7f7f5;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e8e8e6;--accent:#257de0;--soft:#b9bcc0;
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#111;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#2e2e2e;--accent:#338ced;--soft:#5c5f63;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1160px;margin:auto;padding:32px 20px 64px}h1{font-size:26px;line-height:1.2;margin:0 0 6px}h2{font-size:17px;margin:0 0 2px}
+p{margin:0}.sub{color:var(--ink2);font-size:13px}.sub+*{margin-top:14px}a{color:inherit;text-decoration-color:var(--soft);text-underline-offset:3px}
+.card{background:var(--surface);border-radius:10px;padding:20px;min-width:0}.grid{display:grid;gap:16px;margin-top:16px}
+.k{grid-template-columns:repeat(4,1fr)}.two{grid-template-columns:3fr 2fr}.k b{display:block;font-size:30px;font-weight:600;line-height:1.25}
+@media(max-width:860px){.k{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+.bars button{display:grid;grid-template-columns:minmax(90px,170px) 1fr;gap:10px;align-items:center;width:100%;background:none;border:0;padding:3px 0;font:inherit;font-size:13px;color:inherit;text-align:left;cursor:pointer}
+.bars button:hover i,.bars button:focus-visible i{filter:brightness(1.15)}.bars .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars .t{display:flex;align-items:center;gap:8px;padding-right:58px}.bars i{height:14px;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px;flex:none}
+.bars .v{font-variant-numeric:tabular-nums;margin-right:-58px}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}th{color:var(--ink2);font-weight:500;white-space:nowrap}
+th,td{padding:6px 10px 6px 0;text-align:left;border-bottom:1px solid var(--grid)}.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th button{all:unset;cursor:pointer}th button:focus-visible{outline:2px solid var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.head{margin-top:36px;justify-content:space-between}
+.seg button,.chip,input{font:inherit;font-size:13px;padding:5px 11px;border:1px solid var(--grid);border-radius:7px;background:var(--surface);color:var(--ink)}
+.seg button,.chip{cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.chip::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c);margin-right:7px;vertical-align:middle}
+.plain::before{display:none}
+.mult{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px 24px}.mult h3{font-size:13px;margin:0;font-weight:600}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--ink2);font-size:11px}.g{stroke:var(--grid)}
+#tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:8px 11px;font-size:12px;box-shadow:0 4px 16px #0003;display:none;z-index:9;max-width:290px}
+#tip div{display:flex;gap:7px;align-items:center}#tip s{width:12px;height:3px;border-radius:2px}
+</style></head><body><main>
+<h1>DuckDB community extension downloads</h1><p class="sub" id="status" role="status">Loading latest numbers…</p>
+<section class="grid k" id="kpi"></section>
+<section class="grid two">
+ <div class="card"><h2>Most downloaded now</h2><p class="sub">Top 20, last 7 days. Click a bar to add it to the comparison below.</p><div class="bars" id="top"></div></div>
+ <div class="card"><h2>Biggest changes</h2><p class="sub" id="moversub"></p><div class="scroll" id="movers"></div></div>
+</section>
+<section class="grid"><div class="card"><h2>New extensions</h2><p class="sub" id="newsub"></p><div class="scroll" id="new"></div></div></section>
+<div class="row head"><h2>Trends</h2><div class="row seg" id="range" role="group" aria-label="Time range"></div></div>
+<section class="grid"><div class="card"><h2>All downloads per week</h2><p class="sub" id="totsub"></p><div id="total"></div></div>
+<div class="card"><h2>Today's top 12, week by week</h2><p class="sub">Each chart has its own vertical scale, so compare shapes, not heights.</p><div class="mult" id="mult"></div></div>
+<div class="card"><h2>Compare extensions</h2><p class="sub">Up to five. Click a name to remove it.</p>
+ <div class="row"><input id="add" list="names" placeholder="Add an extension" aria-label="Add an extension"><datalist id="names"></datalist><span class="row" id="chips"></span>
+ <span class="row seg" id="scale" role="group" aria-label="Vertical scale"></span><button type="button" class="chip plain" id="copy">Copy link to this view</button></div><div id="cmp" style="margin-top:14px"></div></div>
+<div class="card"><div class="row" style="justify-content:space-between"><h2>All extensions</h2><input id="q" type="search" placeholder="Filter by name" aria-label="Filter by name"></div>
+ <div class="scroll" id="all" style="max-height:520px;margin-top:10px"></div></div></section>
+<p class="sub" style="margin-top:24px">Source: <a href="https://community-extensions.duckdb.org/downloads-last-week.json">community-extensions.duckdb.org</a>. Counts are downloads, not users; CI jobs and mirrors are included.<br>Unofficial project, not affiliated with DuckDB. <a href="https://github.com/cybermaxs/-duckdb-community-extension-stats">Code on GitHub</a>.</p>
+</main><div id="tip"></div>
+<script src="history.js"></script>
+<script>
+const BASE='https://community-extensions.duckdb.org/',DAY=864e5,$=i=>document.getElementById(i);
+const weeks={...window.HISTORY.weeks};let latest=null,missing=0,fetchFailed=false;
+let range='6m',log=true,picked=[],sort=['now',-1],W=[],E={},now,typ;
+// A view can be shared as ?compare=gsheets,h3&range=6m&scale=linear
+const Q=new URLSearchParams(location.search);let wanted=(Q.get('compare')||'').split(',').filter(Boolean);
+const RANGES={'3m':['3 months',91],'6m':['6 months',183],'cont':['Since Nov 2025',0],'all':['All (gaps in 2025)',0]};
+if(Object.hasOwn(RANGES,Q.get('range')))range=Q.get('range');if(Q.get('scale')==='linear')log=false;
+const viewUrl=()=>{const u=new URL(location.href);u.hash='';u.search='compare='+picked.map(p=>p.n).join(',')+'&range='+range+(log?'':'&scale=linear');return u.href};
+const changed=()=>{wanted=[];try{history.replaceState(null,'',viewUrl())}catch(e){}};
+const el=(t,p={},...c)=>{const e=document.createElement(t);for(const k in p)k in e&&k!=='style'?e[k]=p[k]:e.setAttribute(k,p[k]);e.append(...c);return e};
+const S=(t,p={},x)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in p)e.setAttribute(k,p[k]);if(x!=null)e.textContent=x;return e};
+const iso=t=>new Date(t).toISOString().slice(0,10),ts=d=>Date.parse(d+'T00:00:00Z');
+const day=(d,y)=>new Date(ts(d)).toLocaleDateString('en-GB',{day:'numeric',month:'short',...(y?{year:'numeric'}:{}),timeZone:'UTC'});
+const full=n=>n==null?'–':Math.round(n).toLocaleString('en-US');
+const short=n=>n>=1e6?+(n/1e6).toFixed(n<1e7?2:1)+'M':n>=1e4?+(n/1e3).toFixed(n<1e5?1:0)+'K':full(n);
+const med=a=>{a=a.filter(x=>x!=null).sort((x,y)=>x-y);const m=a.length>>1;return a.length?(a.length%2?a[m]:(a[m-1]+a[m])/2):null};
+const pct=r=>(Math.round(r*100)>0?'+':Math.round(r*100)<0?'−':'')+Math.abs(Math.round(r*100)).toLocaleString('en-US')+'%';
+const clean=o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>/^[a-z0-9][a-z0-9_]*$/.test(k)&&typeof v==='number'));
+const get=async p=>{const r=await fetch(BASE+p,{cache:'no-cache'});if(!r.ok)throw Error(r.status);return r.json()};
+function isoWeek(t){const d=new Date(t);d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));const y=d.getUTCFullYear();return[y,Math.ceil(((d-Date.UTC(y,0,1))/DAY+1)/7)]}
+// The archive files a week under calendar year + ISO week number, which can disagree around New Year,
+// so a file only counts if its own date is the Sunday we asked for.
+async function week(d){const[y,w]=isoWeek(ts(d));for(const p of new Set([`${d.slice(0,4)}/${w}`,`${y}/${w}`]))
+ try{const j=await get(`download-stats-weekly/${p}.json`);if(j._last_update.slice(0,10)===d){weeks[d]=clean(j);return}}catch(e){}missing++}
+async function load(){missing=0;
+ try{const j=await get('downloads-last-week.json');latest={d:j._last_update.slice(0,10),v:clean(j)};fetchFailed=false}catch(e){fetchFailed=true}
+ if(!fetchFailed){const have=Object.keys(weeks).filter(d=>new Date(ts(d)).getUTCDay()===0).sort().pop(),jobs=[];
+  for(let t=ts(have)+7*DAY;t<ts(latest.d);t+=7*DAY)jobs.push(week(iso(t)));await Promise.all(jobs)}
+ build();render()}
+function build(){const all={...weeks};if(latest)all[latest.d]=latest.v;
+ W=Object.keys(all).sort().map(d=>{const v=all[d],a=Object.values(v).filter(n=>n>=5);return{d,t:ts(d),v,total:a.reduce((x,y)=>x+y,0),bg:med(a)}});
+ W.forEach((w,i)=>{const nb=W.slice(Math.max(0,i-5),i+6).filter(x=>x!==w&&Math.abs(x.t-w.t)<43*DAY);w.flag=null;if(nb.length<4||w.d<'2025-11-16')return;
+  if(w.bg>3*med(nb.map(x=>x.bg)))w.flag='bulk';else if(w.total<.6*med(nb.map(x=>x.total)))w.flag='low'});
+ now=W[W.length-1];const prev=W.filter(w=>w.t<=now.t-7*DAY&&!w.flag).slice(-4);typ=prev;E={};
+ for(const w of W)for(const n in w.v){const x=w.v[n];const e=E[n]??={name:n,first:null,max:0};if(!e.first&&x>=5)e.first=w.d;e.max=Math.max(e.max,x)}
+ for(const n in E){const e=E[n];if(e.max<20){delete E[n];continue}e.now=now.v[n]??0;e.typ=med(prev.map(w=>w.v[n]));e.chg=e.typ?e.now/e.typ-1:null;e.x=e.now/now.bg}}
+const series=(n,ws)=>ws.filter(w=>w.v[n]!=null).map(w=>({t:w.t,d:w.d,y:w.v[n],flag:w.flag}));
+const inRange=()=>range==='all'?W:W.filter(w=>range==='cont'?w.d>='2025-11-16':w.t>=now.t-RANGES[range][1]*DAY);
+function tip(ev,title,rows){const t=$('tip');t.replaceChildren(el('b',{},title),...rows.map(([c,v,n])=>{const r=el('div');if(c){const s=el('s');s.style.background=c;r.append(s)}r.append(el('b',{},v),n||'');return r}));
+ t.style.display='block';const b=t.getBoundingClientRect();let x=ev.clientX+14;if(x+b.width>innerWidth-8)x=Math.max(8,ev.clientX-b.width-14);t.style.left=x+'px';t.style.top=Math.max(8,Math.min(ev.clientY+14,innerHeight-b.height-8))+'px'}
+const hide=()=>$('tip').style.display='none';
+function nice(m){const p=10**Math.floor(Math.log10(m)),step=[.25,.5,1,2,2.5,5].map(k=>k*p).find(k=>k*4>=m);return[0,1,2,3,4].map(i=>i*step).filter((v,i,a)=>i===0||a[i-1]<m)}
+const flagText={bulk:'Mass download: nearly every extension jumped',low:'Unusually low across the board'};
+// Line chart. lines: [{name,color,pts}]
+function chart(box,lines,o={}){const w=box.clientWidth||230,h=o.h||240,m=o.mini?{l:0,r:4,t:8,b:16}:{l:44,r:16,t:20,b:22};
+ const pts=lines.flatMap(l=>l.pts);if(!pts.length){box.replaceChildren(el('p',{className:'sub'},'No data in this range.'));return}
+ const ds=[...new Set(pts.map(p=>p.t))].sort((a,b)=>a-b),x0=ds[0],x1=Math.max(ds[ds.length-1],x0+DAY),mx=Math.max(...pts.map(p=>p.y),1);
+ let ticks,y;if(o.log){const lo=Math.floor(Math.log10(Math.max(1,Math.min(...pts.map(p=>p.y))))),hi=Math.max(lo+1,Math.ceil(Math.log10(mx)));ticks=[];for(let i=lo;i<=hi;i++)ticks.push(10**i);
+  y=v=>m.t+(h-m.t-m.b)*(1-(Math.log10(Math.max(v,10**lo))-lo)/(hi-lo))}
+ else{ticks=o.mini?[0,mx]:nice(mx);const top=ticks[ticks.length-1];y=v=>m.t+(h-m.t-m.b)*(1-v/top)}
+ if(o.labels){const e=lines.filter(l=>l.pts.length).map(l=>y(l.pts[l.pts.length-1].y)).sort((a,b)=>a-b);o={...o,labels:e.every((v,i)=>!i||v-e[i-1]>=13)};if(o.labels)m.r=120}
+ const x=t=>m.l+(w-m.l-m.r)*(t-x0)/(x1-x0),s=S('svg',{viewBox:`0 0 ${w} ${h}`,height:h,role:'img','aria-label':o.label||''});
+ (o.mini?[0]:ticks).forEach(v=>{s.append(S('line',{class:'g',x1:m.l,x2:w-m.r,y1:y(v),y2:y(v)}));if(!o.mini)s.append(S('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end'},short(v)))});
+ const months=[];for(let d=new Date(x0);;){d=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1));if(+d>x1)break;months.push(+d)}
+ if(o.mini){s.append(S('text',{x:0,y:h-2},day(iso(x0))),S('text',{x:w,y:h-2,'text-anchor':'end'},day(iso(x1))))}
+ else{const every=Math.ceil(months.length/((w-m.l-m.r)/62));months.filter((_,i)=>i%every===0).forEach(t=>s.append(S('text',{x:x(t),y:h-4,'text-anchor':'middle'},new Date(t).toLocaleDateString('en-GB',{month:'short',timeZone:'UTC',...(new Date(t).getUTCMonth()===0||months.length>14?{year:'2-digit'}:{})}))))}
+ const ends=[];
+ for(const l of lines){let d='',p0=null;for(const p of l.pts){d+=(p0&&p.t-p0.t<=10*DAY?'L':'M')+x(p.t).toFixed(1)+' '+y(p.y).toFixed(1);p0=p}
+  s.append(S('path',{d,fill:'none',stroke:l.color,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+  if(p0){s.append(S('circle',{cx:x(p0.t),cy:y(p0.y),r:4,fill:l.color,stroke:'var(--surface)','stroke-width':2}));ends.push({n:l.name,y:y(p0.y),x:x(p0.t)})}
+  if(o.flags)l.pts.filter(p=>p.flag).forEach(p=>s.append(S('circle',{cx:x(p.t),cy:y(p.y),r:4.5,fill:'var(--surface)',stroke:l.color,'stroke-width':2})))}
+ if(o.labels){ends.forEach(e=>s.append(S('text',{x:e.x+9,y:e.y+4},e.n.length>17?e.n.slice(0,16)+'…':e.n)))}
+ const cross=S('line',{y1:m.t,y2:h-m.b,stroke:'var(--ink2)','stroke-width':1,visibility:'hidden'});s.append(cross);
+ const hit=S('rect',{x:0,y:0,width:w,height:h,fill:'transparent',tabindex:0});s.append(hit);let i=ds.length-1;
+ const show=ev=>{const t=ds[i],X=x(t);cross.setAttribute('x1',X);cross.setAttribute('x2',X);cross.setAttribute('visibility','visible');
+  const rows=lines.map(l=>[l,l.pts.find(p=>p.t===t)]).filter(r=>r[1]).sort((a,b)=>b[1].y-a[1].y),f=rows[0]&&rows[0][1].flag;
+  tip(ev,'7 days to '+day(iso(t),1),[...rows.map(([l,p])=>[l.color,full(p.y),l.name]),...(f?[[null,'',flagText[f]]]:[])])};
+ const at=()=>{const b=s.getBoundingClientRect();return{clientX:b.left+x(ds[i]),clientY:b.top+m.t}},off=()=>{cross.setAttribute('visibility','hidden');hide()};
+ hit.onpointermove=ev=>{const X=ev.clientX-s.getBoundingClientRect().left;i=ds.reduce((b,t,k)=>Math.abs(x(t)-X)<Math.abs(x(ds[b])-X)?k:b,0);show(ev)};
+ hit.onpointerleave=off;hit.onblur=off;hit.onfocus=()=>{if(hit.matches(':focus-visible'))show(at())};
+ hit.onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();i=Math.max(0,Math.min(ds.length-1,i+k));show(at())}};
+ box.replaceChildren(s)}
+function spark(n){const p=series(n,W.filter(w=>w.t>=now.t-91*DAY)),mx=Math.max(...p.map(q=>q.y)),s=S('svg',{viewBox:'0 0 110 24',style:'width:110px;height:24px','aria-hidden':'true'}),x=t=>3+103*(t-(now.t-91*DAY))/(91*DAY),y=v=>21-18*v/mx;
+ s.append(S('path',{d:p.map((q,i)=>(i?'L':'M')+x(q.t).toFixed(1)+' '+y(q.y).toFixed(1)).join(''),fill:'none',stroke:'var(--soft)','stroke-width':2,'stroke-linejoin':'round'}));
+ const l=p[p.length-1];if(l)s.append(S('circle',{cx:x(l.t),cy:y(l.y),r:3,fill:'var(--accent)'}));return s}
+const link=n=>el('a',{href:'https://duckdb.org/community_extensions/extensions/'+n+'.html',target:'_blank',rel:'noopener'},n);
+function table(box,heads,rows){box.replaceChildren(el('table',{},el('thead',{},el('tr',{},...heads.map(([h,r,s])=>{const th=el('th',{className:r?'r':'',scope:'col'});
+  if(s){th.append(el('button',{type:'button',onclick:()=>{sort=[s,sort[0]===s?-sort[1]:s==='name'?1:-1];renderAll()}},h+(sort[0]===s?(sort[1]<0?' ↓':' ↑'):'')));if(sort[0]===s)th.setAttribute('aria-sort',sort[1]<0?'descending':'ascending')}else th.append(h);return th}))),
+  el('tbody',{},...rows.map(r=>el('tr',{},...r.map((c,i)=>el('td',{className:heads[i][1]?'r':''},c)))))))}
+function render(){const L=Object.values(E).sort((a,b)=>b.now-a.now),fresh=L.filter(e=>e.first&&ts(e.first)>now.t-91*DAY&&e.now>=20),strong=fresh.filter(e=>e.x>=2);
+ $('status').textContent=(fetchFailed?'Could not reach DuckDB for fresh numbers. Showing saved data for the ':'Updated automatically. Showing the ')+'7 days to '+day(now.d,1)+(missing?`. ${missing} recent week(s) missing from the archive.`:'.');
+ const total=med(typ.map(w=>w.total));
+ $('kpi').replaceChildren(...[['Downloads, last 7 days',short(now.total),pct(now.total/total-1)+' vs a typical recent week'],['Extensions downloaded',full(L.filter(e=>e.now>=5).length),'with at least 5 downloads'],
+  ['Background level',full(now.bg),'downloads the median extension gets, likely automated'],['New in the last 3 months',full(fresh.length),strong.length+' at twice the background level or more']].map(([a,b,c])=>el('div',{className:'card'},el('span',{className:'sub'},a),el('b',{},b),el('p',{className:'sub'},c))));
+ $('top').replaceChildren(...L.slice(0,20).map(e=>{const i=el('i');i.style.width=100*e.now/L[0].now+'%';const b=el('button',{type:'button'},el('span',{className:'n'},e.name),el('span',{className:'t'},i,el('span',{className:'v'},short(e.now))));
+  const f=ev=>tip(ev,e.name,[[null,full(e.now),'last 7 days'],[null,full(e.typ),'typical recent week'],...(e.chg==null?[]:[[null,pct(e.chg),'change']])]);b.onpointermove=f;b.onpointerleave=b.onblur=hide;
+  b.onfocus=()=>{if(b.matches(':focus-visible')){const r=b.getBoundingClientRect();f({clientX:r.left+180,clientY:r.top})}};b.onclick=()=>{add(e.name);$('cmp').scrollIntoView({behavior:'smooth',block:'center'})};return b}));
+ const mv=L.filter(e=>e.chg!=null&&Math.max(e.now,e.typ)>=3*now.bg).sort((a,b)=>b.chg-a.chg),up=mv.filter(e=>e.chg>0).slice(0,8),dn=mv.filter(e=>e.chg<0).slice(-8).reverse();
+ $('moversub').textContent='Last 7 days against a typical recent week (median of 4). Only extensions well above the background level.';
+ table($('movers'),[['Extension'],['Typical',1],['Now',1],['Change',1]],[...up,...dn].map(e=>[link(e.name),short(e.typ),short(e.now),(e.chg>0?'▲ ':'▼ ')+pct(e.chg)]));
+ $('newsub').textContent=`First seen in the last 3 months, top 15 by downloads. Nearly every extension gets about ${full(now.bg)} downloads a week whether people use it or not, so read “× background” first: around 1 means no clear sign of real use yet.`;
+ table($('new'),[['Extension'],['First seen'],['Last 7 days',1],['× background',1],['Best normal week',1],['Last 3 months']],fresh.slice(0,15).map(e=>[link(e.name),day(e.first),full(e.now),e.x.toFixed(1)+'×',full(Math.max(...series(e.name,W.filter(w=>w.flag!=='bulk')).map(p=>p.y))),spark(e.name)]));
+ if(wanted.length)picked=[...new Set(wanted)].filter(n=>Object.hasOwn(E,n)).slice(0,5).map((n,i)=>({n,c:i+1}));
+ if(!picked.length)picked=L.slice(0,5).map((e,i)=>({n:e.name,c:i+1}));
+ $('names').replaceChildren(...L.map(e=>el('option',{value:e.name})));renderTrends();renderAll()}
+const seg=(id,o,cur,f)=>$(id).replaceChildren(...o.map(([k,l])=>{const b=el('button',{type:'button',onclick:()=>{f(k);renderTrends();changed();[...$(id).children].find(x=>x.textContent===l).focus()}},l);b.setAttribute('aria-pressed',k===cur);return b}));
+function renderTrends(){seg('range',Object.entries(RANGES).map(([k,v])=>[k,v[0]]),range,k=>range=k);seg('scale',[[true,'Log'],[false,'Linear']],log,k=>log=k);const ws=inRange(),fl=ws.filter(w=>w.flag);
+ const by=f=>fl.filter(w=>w.flag===f).map(w=>day(w.d)).join(', ');
+ $('totsub').textContent='Rolling 7-day totals.'+(fl.length?' Hollow dots mark distorted weeks.':'')+(by('bulk')?` Mass downloads of nearly every extension: weeks to ${by('bulk')}.`:'')+(by('low')?` Unusually low across the board, possibly incomplete logs: ${by('low')}.`:'');
+ chart($('total'),[{name:'downloads',color:'var(--accent)',pts:ws.map(w=>({t:w.t,y:w.total,flag:w.flag}))}],{flags:1,label:'Total weekly downloads'});
+ const tops=Object.values(E).sort((a,b)=>b.now-a.now).slice(0,12),cells=tops.map(e=>{const b=el('div');return[e,b,el('div',{},el('h3',{},link(e.name)),el('p',{className:'sub'},short(e.now)+' now'),b)]});
+ $('mult').replaceChildren(...cells.map(c=>c[2]));cells.forEach(([e,b])=>chart(b,[{name:e.name,color:'var(--accent)',pts:series(e.name,ws)}],{mini:1,h:84,label:e.name+' weekly downloads'}));
+ $('chips').replaceChildren(...picked.map(p=>{const b=el('button',{type:'button',className:'chip',title:'Remove '+p.n,onclick:()=>{picked=picked.filter(q=>q!==p);renderTrends();changed()}},p.n);b.style.setProperty('--c',`var(--s${p.c})`);return b}));
+ chart($('cmp'),picked.map(p=>({name:p.n,color:`var(--s${p.c})`,pts:series(p.n,ws)})),{h:300,log,labels:innerWidth>640,label:'Weekly downloads of selected extensions'})}
+function add(n){if(!Object.hasOwn(E,n)||picked.some(p=>p.n===n))return;if(picked.length>=5)picked.pop();picked.push({n,c:[1,2,3,4,5].find(c=>!picked.some(p=>p.c===c))});renderTrends();changed()}
+$('add').onchange=e=>{add(e.target.value.trim());e.target.value=''};
+function renderAll(){const q=$('q').value.trim().toLowerCase(),[k,s]=sort,L=Object.values(E).filter(e=>e.name.includes(q)).sort((a,b)=>k==='name'||k==='first'?s*String(a[k]).localeCompare(String(b[k])):s*((a[k]??-1e9)-(b[k]??-1e9)));
+ table($('all'),[['Extension',0,'name'],['Last 7 days',1,'now'],['Typical week',1,'typ'],['Change',1,'chg'],['× background',1,'x'],['First in archive',1,'first']],L.map(e=>[link(e.name),full(e.now),full(e.typ),e.chg==null?'–':pct(e.chg),e.x.toFixed(1)+'×',e.first?day(e.first,1):'–']))}
+$('q').oninput=renderAll;let rt,lw=innerWidth;addEventListener('resize',()=>{if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rt);rt=setTimeout(renderTrends,120)});
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(viewUrl());$('copy').textContent='Link copied'}catch(e){changed();$('copy').textContent='Copy it from the address bar'}setTimeout(()=>$('copy').textContent='Copy link to this view',2500)};
+const linked=wanted.length>0;build();render();load().then(()=>{if(linked)$('cmp').scrollIntoView({block:'center'})});setInterval(load,36e5);
+</script></body></html>
