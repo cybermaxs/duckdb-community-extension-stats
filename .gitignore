@@ -2,8 +2,3 @@
 __pycache__/
 /build/
 *.duckdb.wal
-dbt/target/
-dbt/logs/
-dbt/dbt_packages/
-logs/
-.user.yml

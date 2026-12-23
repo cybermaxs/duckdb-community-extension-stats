@@ -1,8 +1,0 @@
-extension_stats:
-  target: prod
-  outputs:
-    prod:
-      type: duckdb
-      path: ../data/extension_stats.duckdb
-      schema: main
-      threads: 4

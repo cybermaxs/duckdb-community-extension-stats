@@ -7,8 +7,10 @@ file, so raw.snapshots is the only daily history.
   python pipeline/ingest.py --backfill   the whole weekly archive
 """
 import argparse
+import io
 import json
 import os
+import tarfile
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -16,14 +18,16 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import duckdb
+import yaml
 
 BASE = "https://community-extensions.duckdb.org"
+DESCRIPTIONS = "https://codeload.github.com/duckdb/community-extensions/tar.gz/refs/heads/main"
 DATABASE = Path(__file__).resolve().parent.parent / "data" / "extension_stats.duckdb"
 
 
 def fetch(path: str) -> bytes | None:
     """Return the file, or None if DuckDB does not have it. Other errors stop the run."""
-    request = urllib.request.Request(f"{BASE}/{path}", headers={"User-Agent": "extension-stats"})
+    request = urllib.request.Request(path if path.startswith("https://") else f"{BASE}/{path}", headers={"User-Agent": "extension-stats"})
     for attempt in range(3):
         try:
             with urllib.request.urlopen(request, timeout=30) as response:
@@ -60,6 +64,35 @@ def save(db: duckdb.DuckDBPyConnection, body: bytes) -> bool:
     return True
 
 
+def save_descriptions(db: duckdb.DuckDBPyConnection) -> None:
+    """Store what each extension does. Nice to have, so problems keep yesterday's version."""
+    rows = []
+    try:
+        with tarfile.open(fileobj=io.BytesIO(fetch(DESCRIPTIONS) or b""), mode="r:gz") as archive:
+            for member in archive:
+                parts = member.name.split("/")
+                if len(parts) != 4 or parts[1] != "extensions" or parts[3] != "description.yml":
+                    continue
+                try:
+                    content = yaml.safe_load(archive.extractfile(member).read())
+                    about = content["extension"]
+                    row = (about.get("description"), about.get("language"), content["repo"].get("github"))
+                except (yaml.YAMLError, KeyError, TypeError, AttributeError) as error:
+                    print(f"Skipped the description of {parts[2]}: {error!r}")
+                    continue
+                rows.append([parts[2], *(None if value is None else str(value).strip() for value in row)])
+    except (OSError, tarfile.TarError) as error:
+        print(f"::warning::Descriptions not updated: {error!r}")
+        return
+    if len(rows) < 200:
+        print(f"::warning::Descriptions not updated: only {len(rows)} found")
+        return
+    db.execute("begin")
+    db.execute("delete from raw.extension_info")
+    db.executemany("insert into raw.extension_info values (?, ?, ?, ?)", rows)
+    db.execute("commit")
+
+
 def archive_paths(db: duckdb.DuckDBPyConnection, today: date, backfill: bool) -> list[str]:
     if backfill:
         # Older files zero-pad the week number, so try both spellings.
@@ -83,11 +116,15 @@ def main() -> None:
         raise SystemExit("downloads-last-week.json is gone: has DuckDB moved it?")
 
     DATABASE.parent.mkdir(exist_ok=True)
-    # dbt bundles an older DuckDB than ours, which cannot read the newest file
-    # format, so create the file in one that both understand.
+    # People download this file, so create it in a format that older versions of DuckDB can read.
     with duckdb.connect(str(DATABASE), config={"storage_compatibility_version": "v1.4.0"}) as db:
         db.execute("create schema if not exists raw")
         db.execute("create table if not exists raw.snapshots (snapshot_date date, extension varchar, downloads bigint)")
+        db.execute(
+            "create table if not exists raw.extension_info"
+            " (extension varchar, description varchar, language varchar, github_repo varchar)"
+        )
+        save_descriptions(db)
         with ThreadPoolExecutor(8) as pool:
             bodies = [b for b in pool.map(fetch, archive_paths(db, snapshot_date(latest), args.backfill)) if b]
         added = sum([save(db, body) for body in sorted([*bodies, latest], key=snapshot_date)])

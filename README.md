@@ -1,6 +1,6 @@
 # DuckDB community extension stats
 
-An unofficial dashboard of [DuckDB community extension](https://duckdb.org/community_extensions/) downloads: what is popular now, which new extensions are taking off, and weekly trends.
+An unofficial dashboard of [DuckDB community extension](https://duckdb.org/community_extensions/) downloads. See what is popular, new, rising or falling, search by name or purpose, and follow the trend of any extension.
 
 **[Open the dashboard](https://cybermaxs.github.io/duckdb-community-extension-stats/)**
 
@@ -10,8 +10,8 @@ An unofficial dashboard of [DuckDB community extension](https://duckdb.org/commu
 
 GitHub Actions runs this every morning, after DuckDB updates its numbers:
 
-1. **Ingest** (`pipeline/ingest.py`): adds DuckDB's latest numbers to `data/extension_stats.duckdb`, plus any recent weeks it lacks.
-2. **Model** (`dbt/`): in the same file, dbt v2 cleans the data, marks distorted weeks, compares each extension with its typical week, and runs tests. If a test fails, the site keeps yesterday's version.
+1. **Ingest** (`pipeline/ingest.py`): adds DuckDB's latest numbers to `data/extension_stats.duckdb`, plus any recent weeks it lacks. It also saves each extension's description from the [community repository](https://github.com/duckdb/community-extensions).
+2. **Transform** (`pipeline/transform.py`): runs the numbered files in `sql/`, which clean the data, mark distorted weeks and compare each extension with its typical week. Then it runs `sql/checks.sql`. If a check fails, the site keeps yesterday's version.
 3. **Publish** (`pipeline/build_site.py`): writes the results next to the static page in `site/` and deploys to GitHub Pages.
 
 `data/extension_stats.duckdb` holds everything, and the updated file is committed daily:
@@ -19,9 +19,12 @@ GitHub Actions runs this every morning, after DuckDB updates its numbers:
 | Table | One row per |
 |---|---|
 | `raw.snapshots` | extension and published file, as published |
+| `raw.extension_info` | extension, with what it does |
 | `weeks` | week, with totals and distorted weeks marked |
 | `weekly_downloads` | extension and week |
-| `extensions` | extension, comparing now with a typical week |
+| `period_totals` | period: last 7, 30 or 90 days |
+| `extension_periods` | extension and period |
+| `extensions` | extension, with its rank, share and change against a typical week |
 
 ## Run it locally
 
@@ -30,7 +33,7 @@ You need [uv](https://docs.astral.sh/uv/).
 ```sh
 uv sync
 uv run python pipeline/ingest.py
-(cd dbt && uv run dbt build --profiles-dir .)
+uv run python pipeline/transform.py
 uv run python pipeline/build_site.py
 uv run python -m http.server -d build
 ```
@@ -45,10 +48,13 @@ Then open http://localhost:8000.
 
 ## Share a view
 
-Add options to the address: `?compare=gsheets,h3&range=6m&scale=linear`
+Add options to the address, for example `?compare=gsheets,h3&range=6m&scale=linear`
 
+- `ext`: open one extension, such as `?ext=h3`
+- `show`: open a ranking: `new`, `up` or `down`
 - `compare`: up to five extension names
-- `range`: `3m`, `6m`, `cont` (since Nov 2025) or `all`
+- `period`: `7`, `30` or `90` days, for the cards and rankings
+- `range`: `3m`, `6m` or `all` (since Nov 2025), for the trends
 - `scale`: `linear` (the default is logarithmic)
 
 ## Reading the numbers
@@ -56,7 +62,8 @@ Add options to the address: `?compare=gsheets,h3&range=6m&scale=linear`
 - They count downloads, not users. CI jobs and mirrors are included.
 - Most extensions get a similar number of downloads each week, probably from automated traffic. The page calls the median the "background level" and compares new extensions with it.
 - Weeks when nearly every extension jumped or dropped together are marked, and left out of "typical week" figures.
-- The archive has gaps in 2025 and is continuous from mid-November 2025.
+- Everything starts on 16 November 2025, because DuckDB's archive has holes before that.
+- DuckDB only publishes 7-day totals, so "30 days" is really the last 4 full weeks and "90 days" the last 13.
 
 ## Query the data in DuckDB
 

@@ -27,11 +27,10 @@ jobs:
       - id: ingest
         name: Ingest
         run: uv run python pipeline/ingest.py
-      - name: Model and test
-        working-directory: dbt
-        run: uv run dbt build --profiles-dir .
+      - name: Build and check the tables
+        run: uv run python pipeline/transform.py
       - name: Save the database
-        # Even if a model or test failed, so we never lose a day of raw data.
+        # Even if a model or check failed, so we never lose a day of raw data.
         if: ${{ !cancelled() && steps.ingest.outcome == 'success' && steps.ingest.outputs.added != '0' }}
         run: |
           git config user.name "github-actions[bot]"

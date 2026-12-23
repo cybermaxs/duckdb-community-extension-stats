@@ -1,4 +1,4 @@
-"""Turn the dbt models into a static site in build/.
+"""Turn the tables into a static site in build/.
 
 SITE_URL is the public address, used by link previews. GitHub Actions passes the
 address configured in the Pages settings, so a custom domain needs no code change.
@@ -27,13 +27,28 @@ def main() -> None:
         weeks = db.sql(
             "select week_date::varchar, total_downloads::bigint, background_level, distortion, is_typical from weeks order by week_date"
         ).fetchall()
+        periods = db.sql(
+            """
+            select period_days, first_day::varchar, last_day::varchar, total_downloads::bigint,
+                   change_ratio, background_level, distorted_weeks
+            from period_totals order by period_days
+            """
+        ).fetchall()
         extensions = db.sql(
             """
-            select extension, first_seen::varchar, is_new, downloads_now, downloads_typical,
-                   change_ratio, times_background, best_normal_week
+            select extension, first_seen::varchar, best_normal_week, is_listed, description, language, github_repo
             from extensions order by downloads_now desc, extension
             """
         ).fetchall()
+        figures: dict[str, dict] = {}
+        for extension, period, *values in db.sql(
+            """
+            select extension, period_days, downloads::bigint, round(share, 6), rank, weekly_now, weekly_before,
+                   round(change_ratio, 4), round(times_background, 3), round(times_background_before, 3), is_new
+            from extension_periods
+            """
+        ).fetchall():
+            figures.setdefault(extension, {})[period] = values
         position = {week[0]: i for i, week in enumerate(weeks)}
         series: dict[str, list] = {}
         for week, extension, downloads in db.sql(
@@ -45,8 +60,10 @@ def main() -> None:
 
     data = {
         "weeks": [dict(zip(("d", "total", "bg", "flag", "typical"), w)) for w in weeks],
+        "periods": {p[0]: dict(zip(("from", "to", "total", "chg", "bg", "odd"), p[1:])) for p in periods},
+        # Each period holds: now, share, rank, weekly, before, change, x, xBefore, isNew
         "extensions": [
-            dict(zip(("name", "first", "isNew", "now", "typ", "chg", "x", "best"), e), series=series[e[0]])
+            dict(zip(("name", "first", "best", "listed", "desc", "lang", "repo"), e), p=figures[e[0]], series=series[e[0]])
             for e in extensions
         ],
     }

@@ -1,4 +1,5 @@
 -- One row per week: its last snapshot, normally Sunday's, or today's for the current week.
+create or replace table weeks as
 with ranked as (
     select
         snapshot_date as week_date,
@@ -6,7 +7,7 @@ with ranked as (
         count(*) as extensions,
         -- What the median extension gets. Most sit near it, probably from automated traffic.
         median(downloads) as background_level
-    from {{ ref('stg_downloads') }}
+    from stg_downloads
     where downloads >= 5
     group by snapshot_date
     qualify row_number() over (partition by date_trunc('week', snapshot_date) order by snapshot_date desc) = 1
@@ -35,8 +36,7 @@ flagged as (
         w.*,
         w.week_date = max(w.week_date) over () as is_current,
         case
-            -- Earlier volumes are too small and patchy to judge.
-            when w.week_date < date '2025-11-16' or coalesce(n.weeks_compared, 0) < 4 then null
+            when coalesce(n.weeks_compared, 0) < 4 then null
             when w.background_level > 3 * n.usual_background then 'bulk'
             when w.total_downloads < 0.6 * n.usual_total then 'low'
         end as distortion
@@ -62,4 +62,4 @@ select
     distortion,
     is_current,
     week_date in (select week_date from comparable) as is_typical
-from flagged
+from flagged;
