@@ -131,6 +131,8 @@ function chart(box,lines,o={}){const w=box.clientWidth||300,h=o.h||230,m={l:o.st
  const months=[];for(let d=new Date(x0);;){d=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1));if(+d>x1)break;months.push(+d)}
  const every=Math.ceil(months.length/((w-m.l-m.r)/58));months.filter((_,i)=>i%every===0).forEach(t=>s.append(S('text',{x:x(t),y:h-4,'text-anchor':'middle'},new Date(t).toLocaleDateString('en-GB',{month:'short',timeZone:'UTC',...(months.length>14?{year:'2-digit'}:{})}))));
  for(const l of lines){const runs=[];let p0=null;for(const p of l.pts){if(!p0||p.t-p0.t>10*DAY)runs.push([]);runs[runs.length-1].push(p);p0=p}
+  if(o.gap&&l===lines[0])runs.slice(1).forEach((b,i)=>{const a=runs[i],x2=x(a[a.length-1].t),x3=x(b[0].t),cx=(x2+x3)/2,cy=(m.t+h-m.b)/2;
+   s.append(S('rect',{x:x2,y:m.t,width:x3-x2,height:h-m.t-m.b,fill:'var(--page)'}));if(x3-x2>=14)s.append(S('text',{x:cx,y:cy,'text-anchor':'middle','dominant-baseline':'central',transform:`rotate(-90 ${cx} ${cy})`},o.gap))});
   const path=(r,k)=>r.map(p=>x(p.t).toFixed(1)+' '+y(p[k]).toFixed(1));
   for(const r of runs){
    if(o.stack){s.append(S('path',{d:'M'+[...path(r,'hi'),...path(r,'lo').reverse()].join('L')+'Z',fill:l.color,stroke:'var(--surface)','stroke-width':1.5,'stroke-linejoin':'round'}));continue}
@@ -185,10 +187,10 @@ function trends(){seg('range',Object.entries(RANGES).map(([k,v])=>[k,v[0]]),rang
  $('flags').textContent=[by('bulk')&&`Hollow dots are unusual weeks. Nearly every extension was mass-downloaded: ${by('bulk')}.`,by('low')&&`${by('bulk')?'':'Hollow dots are unusual weeks. '}Unusually low, perhaps incomplete: ${by('low')}.`,].filter(Boolean).join(' ');
  const names=Object.keys(hue),bands=[...names,null].map(n=>({name:n||'All others',color:n?colour(n):'var(--other)',pts:[]}));
  // When everything is mass-downloaded, every share collapses although nobody lost downloads.
- const bulk=ws.filter(w=>w.flag==='bulk').map(w=>day(w.d));$('sharenote').textContent=bulk.length?`The gap is the mass-download weeks (${bulk.join(', ')}), left out because they shrink every share.`:'';
+ const bulk=ws.filter(w=>w.flag==='bulk').map(w=>day(w.d));$('sharenote').textContent=bulk.length?`No data is missing: the weeks to ${bulk.join(' and ')} are hidden because nearly every extension was mass-downloaded, which distorts the shares.`:'';
  for(const w of ws.filter(w=>w.flag!=='bulk')){let lo=0;bands.forEach((b,i)=>{const v=i<names.length?(w.v[names[i]]||0)/w.total:1-lo,hi=i<names.length?lo+v:1;b.pts.push({t:w.t,y:v,lo,hi,flag:w.flag});lo=hi})}
  $('sharesub').textContent=`The top 10 account for ${share(L.slice(0,10).reduce((a,e)=>a+e.share,0))} of the ${last()}`;
- chart($('share'),bands,{stack:1,label:'Share of weekly downloads: this week’s top 6 and all others'});
+ chart($('share'),bands,{stack:1,gap:'Mass downloads, not shown',label:'Share of weekly downloads: this week’s top 6 and all others'});
  $('sharekey').replaceChildren(...bands.map((b,i)=>{const n=names[i],dot=el('span',{className:'dot'});dot.style.background=b.color;return el(n?'button':'div',n?{type:'button',onclick:()=>detail(n)}:{},dot,el('span',{className:'clip'},b.name),el('b',{},share(n?E[n].share:1-names.reduce((a,k)=>a+E[k].share,0))))}));
  $('chips').replaceChildren(...picked.map(p=>{const dot=el('span',{className:'dot'});dot.style.background=`var(--s${p.c})`;return el('button',{type:'button',className:'chip',title:'Remove '+p.n,onclick:()=>{picked=picked.filter(q=>q!==p);wanted=[];trends();setUrl(cmpQuery())}},dot,p.n+' ×')}));
  chart($('cmp'),picked.map(p=>({name:p.n,color:`var(--s${p.c})`,pts:series(p.n,ws)})),{h:300,log,labels:innerWidth>640,label:'Weekly downloads of the selected extensions'})}
