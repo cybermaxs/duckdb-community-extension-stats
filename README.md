@@ -4,7 +4,7 @@ An unofficial dashboard of [DuckDB community extension](https://duckdb.org/commu
 
 **[Open the dashboard](https://cybermaxs.github.io/duckdb-community-extension-stats/)**
 
-![Dashboard preview](site/og.png)
+![Weekly downloads over a year, with a peak after DuckDB 2.0](site/og.png)
 
 ## How it works
 
