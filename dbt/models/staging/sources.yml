@@ -1,0 +1,5 @@
+sources:
+  - name: raw
+    tables:
+      - name: snapshots
+        description: One row per extension per published file. Loaded by pipeline/ingest.py.

@@ -1,0 +1,12 @@
+name: extension_stats
+version: "1.0.0"
+profile: extension_stats
+model-paths: [models]
+flags:
+  send_anonymous_usage_stats: false
+models:
+  extension_stats:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

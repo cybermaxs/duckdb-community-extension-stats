@@ -3,8 +3,8 @@
 <title>DuckDB community extension downloads</title>
 <meta name="description" content="Which DuckDB community extensions are most downloaded, which new ones are taking off, and how that changes week by week.">
 <meta property="og:type" content="website"><meta property="og:title" content="DuckDB community extension downloads">
-<meta property="og:description" content="Which DuckDB community extensions are most downloaded, which new ones are taking off, and how that changes week by week."><meta property="og:url" content="https://cybermaxs.github.io/duckdb-community-extension-stats/">
-<meta property="og:image" content="https://cybermaxs.github.io/duckdb-community-extension-stats/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:description" content="Which DuckDB community extensions are most downloaded, which new ones are taking off, and how that changes week by week."><meta property="og:url" content="__SITE_URL__/">
+<meta property="og:image" content="__SITE_URL__/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 9h3v5H2zM6.500 5h3v9h-3zM11 2h3v12h-3z' fill='%23257de0'/%3E%3C/svg%3E">
 <style>
@@ -50,13 +50,11 @@ svg{display:block;width:100%;overflow:visible}svg text{fill:var(--ink2);font-siz
  <span class="row seg" id="scale" role="group" aria-label="Vertical scale"></span><button type="button" class="chip plain" id="copy">Copy link to this view</button></div><div id="cmp" style="margin-top:14px"></div></div>
 <div class="card"><div class="row" style="justify-content:space-between"><h2>All extensions</h2><input id="q" type="search" placeholder="Filter by name" aria-label="Filter by name"></div>
  <div class="scroll" id="all" style="max-height:520px;margin-top:10px"></div></div></section>
-<p class="sub" style="margin-top:24px">Source: <a href="https://community-extensions.duckdb.org/downloads-last-week.json">community-extensions.duckdb.org</a>. Counts are downloads, not users; CI jobs and mirrors are included.<br>Unofficial project, not affiliated with DuckDB. <a href="https://github.com/cybermaxs/duckdb-community-extension-stats">Code on GitHub</a>.</p>
+<p class="sub" style="margin-top:24px">Source: <a href="https://community-extensions.duckdb.org/downloads-last-week.json">community-extensions.duckdb.org</a>. Counts are downloads, not users; CI jobs and mirrors are included.<br>Unofficial project, not affiliated with DuckDB. <a href="https://github.com/cybermaxs/duckdb-community-extension-stats">Code on GitHub</a>. <a href="weekly_downloads.parquet">Download the weekly data (Parquet)</a>.</p>
 </main><div id="tip"></div>
-<script src="history.js"></script>
 <script>
-const BASE='https://community-extensions.duckdb.org/',DAY=864e5,$=i=>document.getElementById(i);
-const weeks={...window.HISTORY.weeks};let latest=null,missing=0,fetchFailed=false;
-let range='6m',log=true,picked=[],sort=['now',-1],W=[],E={},now,typ;
+const DAY=864e5,$=i=>document.getElementById(i);
+let range='6m',log=true,picked=[],sort=['now',-1],W=[],E={},now;
 // A view can be shared as ?compare=gsheets,h3&range=6m&scale=linear
 const Q=new URLSearchParams(location.search);let wanted=(Q.get('compare')||'').split(',').filter(Boolean);
 const RANGES={'3m':['3 months',91],'6m':['6 months',183],'cont':['Since Nov 2025',0],'all':['All (gaps in 2025)',0]};
@@ -71,25 +69,12 @@ const full=n=>n==null?'–':Math.round(n).toLocaleString('en-US');
 const short=n=>n>=1e6?+(n/1e6).toFixed(n<1e7?2:1)+'M':n>=1e4?+(n/1e3).toFixed(n<1e5?1:0)+'K':full(n);
 const med=a=>{a=a.filter(x=>x!=null).sort((x,y)=>x-y);const m=a.length>>1;return a.length?(a.length%2?a[m]:(a[m-1]+a[m])/2):null};
 const pct=r=>(Math.round(r*100)>0?'+':Math.round(r*100)<0?'−':'')+Math.abs(Math.round(r*100)).toLocaleString('en-US')+'%';
-const clean=o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>/^[a-z0-9][a-z0-9_]*$/.test(k)&&typeof v==='number'));
-const get=async p=>{const r=await fetch(BASE+p,{cache:'no-cache'});if(!r.ok)throw Error(r.status);return r.json()};
-function isoWeek(t){const d=new Date(t);d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));const y=d.getUTCFullYear();return[y,Math.ceil(((d-Date.UTC(y,0,1))/DAY+1)/7)]}
-// The archive files a week under calendar year + ISO week number, which can disagree around New Year,
-// so a file only counts if its own date is the Sunday we asked for.
-async function week(d){const[y,w]=isoWeek(ts(d));for(const p of new Set([`${d.slice(0,4)}/${w}`,`${y}/${w}`]))
- try{const j=await get(`download-stats-weekly/${p}.json`);if(j._last_update.slice(0,10)===d){weeks[d]=clean(j);return}}catch(e){}missing++}
-async function load(){missing=0;
- try{const j=await get('downloads-last-week.json');latest={d:j._last_update.slice(0,10),v:clean(j)};fetchFailed=false}catch(e){fetchFailed=true}
- if(!fetchFailed){const have=Object.keys(weeks).filter(d=>new Date(ts(d)).getUTCDay()===0).sort().pop(),jobs=[];
-  for(let t=ts(have)+7*DAY;t<ts(latest.d);t+=7*DAY)jobs.push(week(iso(t)));await Promise.all(jobs)}
- build();render()}
-function build(){const all={...weeks};if(latest)all[latest.d]=latest.v;
- W=Object.keys(all).sort().map(d=>{const v=all[d],a=Object.values(v).filter(n=>n>=5);return{d,t:ts(d),v,total:a.reduce((x,y)=>x+y,0),bg:med(a)}});
- W.forEach((w,i)=>{const nb=W.slice(Math.max(0,i-5),i+6).filter(x=>x!==w&&Math.abs(x.t-w.t)<43*DAY);w.flag=null;if(nb.length<4||w.d<'2025-11-16')return;
-  if(w.bg>3*med(nb.map(x=>x.bg)))w.flag='bulk';else if(w.total<.6*med(nb.map(x=>x.total)))w.flag='low'});
- now=W[W.length-1];const prev=W.filter(w=>w.t<=now.t-7*DAY&&!w.flag).slice(-4);typ=prev;E={};
- for(const w of W)for(const n in w.v){const x=w.v[n];const e=E[n]??={name:n,first:null,max:0};if(!e.first&&x>=5)e.first=w.d;e.max=Math.max(e.max,x)}
- for(const n in E){const e=E[n];if(e.max<20){delete E[n];continue}e.now=now.v[n]??0;e.typ=med(prev.map(w=>w.v[n]));e.chg=e.typ?e.now/e.typ-1:null;e.x=e.now/now.bg}}
+async function load(){let failed=false;
+ try{const r=await fetch('data.json',{cache:'no-cache'});if(!r.ok)throw Error(r.status);read(await r.json())}catch(e){failed=true;console.error(e)}
+ if(W.length)render();if(failed)$('status').textContent=W.length?'Could not check for newer numbers. Showing the 7 days to '+day(now.d,1)+'.':'Could not load the numbers. Please try again later.'}
+// All figures come from the dbt models. A series is [index of its first week, value, value, ...].
+function read(data){W=data.weeks.map(w=>({...w,t:ts(w.d),v:{}}));now=W[W.length-1];E={};
+ for(const e of data.extensions){E[e.name]=e;const[start,...values]=e.series;values.forEach((n,i)=>{if(n!=null)W[start+i].v[e.name]=n})}}
 const series=(n,ws)=>ws.filter(w=>w.v[n]!=null).map(w=>({t:w.t,d:w.d,y:w.v[n],flag:w.flag}));
 const inRange=()=>range==='all'?W:W.filter(w=>range==='cont'?w.d>='2025-11-16':w.t>=now.t-RANGES[range][1]*DAY);
 function tip(ev,title,rows){const t=$('tip');t.replaceChildren(el('b',{},title),...rows.map(([c,v,n])=>{const r=el('div');if(c){const s=el('s');s.style.background=c;r.append(s)}r.append(el('b',{},v),n||'');return r}));
@@ -133,9 +118,10 @@ const link=n=>el('a',{href:'https://duckdb.org/community_extensions/extensions/'
 function table(box,heads,rows){box.replaceChildren(el('table',{},el('thead',{},el('tr',{},...heads.map(([h,r,s])=>{const th=el('th',{className:r?'r':'',scope:'col'});
   if(s){th.append(el('button',{type:'button',onclick:()=>{sort=[s,sort[0]===s?-sort[1]:s==='name'?1:-1];renderAll()}},h+(sort[0]===s?(sort[1]<0?' ↓':' ↑'):'')));if(sort[0]===s)th.setAttribute('aria-sort',sort[1]<0?'descending':'ascending')}else th.append(h);return th}))),
   el('tbody',{},...rows.map(r=>el('tr',{},...r.map((c,i)=>el('td',{className:heads[i][1]?'r':''},c)))))))}
-function render(){const L=Object.values(E).sort((a,b)=>b.now-a.now),fresh=L.filter(e=>e.first&&ts(e.first)>now.t-91*DAY&&e.now>=20),strong=fresh.filter(e=>e.x>=2);
- $('status').textContent=(fetchFailed?'Could not reach DuckDB for fresh numbers. Showing saved data for the ':'Updated automatically. Showing the ')+'7 days to '+day(now.d,1)+(missing?`. ${missing} recent week(s) missing from the archive.`:'.');
- const total=med(typ.map(w=>w.total));
+function render(){const L=Object.values(E).sort((a,b)=>b.now-a.now),fresh=L.filter(e=>e.isNew&&e.now>=20),strong=fresh.filter(e=>e.x>=2);
+ const age=Math.floor((Date.now()-now.t)/DAY);
+ $('status').textContent='Updated daily. Showing the 7 days to '+day(now.d,1)+(age>2?`, ${age} days ago: newer numbers are not available yet.`:'.');
+ const total=med(W.filter(w=>w.typical).map(w=>w.total));
  $('kpi').replaceChildren(...[['Downloads, last 7 days',short(now.total),pct(now.total/total-1)+' vs a typical recent week'],['Extensions downloaded',full(L.filter(e=>e.now>=5).length),'with at least 5 downloads'],
   ['Background level',full(now.bg),'downloads the median extension gets, likely automated'],['New in the last 3 months',full(fresh.length),strong.length+' at twice the background level or more']].map(([a,b,c])=>el('div',{className:'card'},el('span',{className:'sub'},a),el('b',{},b),el('p',{className:'sub'},c))));
  $('top').replaceChildren(...L.slice(0,20).map(e=>{const i=el('i');i.style.width=100*e.now/L[0].now+'%';const b=el('button',{type:'button'},el('span',{className:'n'},e.name),el('span',{className:'t'},i,el('span',{className:'v'},short(e.now))));
@@ -145,7 +131,7 @@ function render(){const L=Object.values(E).sort((a,b)=>b.now-a.now),fresh=L.filt
  $('moversub').textContent='Last 7 days against a typical recent week (median of 4). Only extensions well above the background level.';
  table($('movers'),[['Extension'],['Typical',1],['Now',1],['Change',1]],[...up,...dn].map(e=>[link(e.name),short(e.typ),short(e.now),(e.chg>0?'▲ ':'▼ ')+pct(e.chg)]));
  $('newsub').textContent=`First seen in the last 3 months, top 15 by downloads. Nearly every extension gets about ${full(now.bg)} downloads a week whether people use it or not, so read “× background” first: around 1 means no clear sign of real use yet.`;
- table($('new'),[['Extension'],['First seen'],['Last 7 days',1],['× background',1],['Best normal week',1],['Last 3 months']],fresh.slice(0,15).map(e=>[link(e.name),day(e.first),full(e.now),e.x.toFixed(1)+'×',full(Math.max(...series(e.name,W.filter(w=>w.flag!=='bulk')).map(p=>p.y))),spark(e.name)]));
+ table($('new'),[['Extension'],['First seen'],['Last 7 days',1],['× background',1],['Best normal week',1],['Last 3 months']],fresh.slice(0,15).map(e=>[link(e.name),day(e.first),full(e.now),e.x.toFixed(1)+'×',full(e.best),spark(e.name)]));
  if(wanted.length)picked=[...new Set(wanted)].filter(n=>Object.hasOwn(E,n)).slice(0,5).map((n,i)=>({n,c:i+1}));
  if(!picked.length)picked=L.slice(0,5).map((e,i)=>({n:e.name,c:i+1}));
  $('names').replaceChildren(...L.map(e=>el('option',{value:e.name})));renderTrends();renderAll()}
@@ -164,5 +150,5 @@ function renderAll(){const q=$('q').value.trim().toLowerCase(),[k,s]=sort,L=Obje
  table($('all'),[['Extension',0,'name'],['Last 7 days',1,'now'],['Typical week',1,'typ'],['Change',1,'chg'],['× background',1,'x'],['First in archive',1,'first']],L.map(e=>[link(e.name),full(e.now),full(e.typ),e.chg==null?'–':pct(e.chg),e.x.toFixed(1)+'×',e.first?day(e.first,1):'–']))}
 $('q').oninput=renderAll;let rt,lw=innerWidth;addEventListener('resize',()=>{if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rt);rt=setTimeout(renderTrends,120)});
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(viewUrl());$('copy').textContent='Link copied'}catch(e){changed();$('copy').textContent='Copy it from the address bar'}setTimeout(()=>$('copy').textContent='Copy link to this view',2500)};
-const linked=wanted.length>0;build();render();load().then(()=>{if(linked)$('cmp').scrollIntoView({block:'center'})});setInterval(load,36e5);
+const linked=wanted.length>0;load().then(()=>{if(linked&&W.length)$('cmp').scrollIntoView({block:'center'})});setInterval(load,36e5);
 </script></body></html>

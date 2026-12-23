@@ -4,18 +4,41 @@ An unofficial dashboard of [DuckDB community extension](https://duckdb.org/commu
 
 **[Open the dashboard](https://cybermaxs.github.io/duckdb-community-extension-stats/)**
 
-![Dashboard preview](og.png)
+![Dashboard preview](site/og.png)
 
 ## How it works
 
-It is a static page with no backend. Your browser reads the JSON files DuckDB publishes:
+GitHub Actions runs this every morning, after DuckDB updates its numbers:
 
-- `downloads-last-week.json`: the last 7 days, updated daily
-- `download-stats-weekly/<year>/<week>.json`: one file per week
+1. **Ingest** (`pipeline/ingest.py`): saves DuckDB's JSON file to `data/raw/<date>.json`, fills in any missing recent weeks, and loads everything into a local DuckDB file. The new snapshot is committed, so this repository is the database.
+2. **Model** (`dbt/`): dbt v2 cleans the data, marks distorted weeks, compares each extension with its typical week, and runs tests. If a test fails, the site keeps yesterday's version.
+3. **Publish** (`pipeline/build_site.py`): writes the results next to the static page in `site/` and deploys to GitHub Pages.
 
-`history.js` holds past weeks so the page loads fast. Newer weeks are fetched automatically. Run `./build_history.sh` (needs `duckdb` and `curl`) to refresh it; this is optional.
+| dbt model | One row per |
+|---|---|
+| `weeks` | week, with totals and distorted weeks marked |
+| `weekly_downloads` | extension and week |
+| `extensions` | extension, comparing now with a typical week |
 
-To run it locally, open `index.html`.
+## Run it locally
+
+You need [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv sync
+uv run python pipeline/ingest.py
+(cd dbt && uv run dbt build --profiles-dir .)
+uv run python pipeline/build_site.py
+uv run python -m http.server -d build
+```
+
+Then open http://localhost:8000.
+
+## Use a custom domain
+
+1. In your DNS, add a `CNAME` from your subdomain to `cybermaxs.github.io`. On Cloudflare, set it to "DNS only".
+2. In the repository settings, under Pages, enter the domain.
+3. Run the "Refresh and publish" workflow. Link previews pick up the new address, with no code change.
 
 ## Share a view
 
@@ -32,20 +55,13 @@ Add options to the address: `?compare=gsheets,h3&range=6m&scale=linear`
 - Weeks when nearly every extension jumped or dropped together are marked, and left out of "typical week" figures.
 - The archive has gaps in 2025 and is continuous from mid-November 2025.
 
-## Query the history in DuckDB
+## Query the data in DuckDB
 
 ```sql
-WITH f AS (
-  SELECT json FROM read_json_objects(list_transform(
-    generate_series(DATE '2025-11-16', DATE '2026-12-20', INTERVAL 7 DAY),
-    lambda d: 'https://community-extensions.duckdb.org/download-stats-weekly/'
-              || year(d) || '/' || weekofyear(d) || '.json'))
-), k AS (
-  SELECT (json->>'_last_update')::TIMESTAMP::DATE AS week, json,
-         unnest(json_keys(json)) AS ext FROM f
-)
-SELECT week, ext, (json->>ext)::BIGINT AS downloads
-FROM k WHERE ext <> '_last_update';
+SELECT week_date, downloads
+FROM 'https://cybermaxs.github.io/duckdb-community-extension-stats/weekly_downloads.parquet'
+WHERE extension = 'h3'
+ORDER BY week_date;
 ```
 
 ## License
