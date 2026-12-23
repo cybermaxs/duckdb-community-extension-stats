@@ -1,1 +1,0 @@
-{"bigquery": 276, "chsql": 159, "crypto": 142, "duckpgq": 1563, "evalexpr_rhai": 326, "faiss": 138, "fuzzycomplete": 155, "h3": 4422, "httpserver": 94, "lindel": 151, "magic": 117, "pivot_table": 130, "prql": 155, "psql": 89, "quack": 252, "scrooge": 143, "sheetreader": 135, "shellfs": 165, "tarfs": 147, "ulid": 245, "_last_update": "2024-10-20T07:28:35Z"}

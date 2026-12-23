@@ -12,16 +12,18 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build"
+DATABASE = ROOT / "data" / "extension_stats.duckdb"
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000").rstrip("/")
 
 
 def main() -> None:
     shutil.rmtree(BUILD, ignore_errors=True)
     shutil.copytree(ROOT / "site", BUILD)
+    shutil.copy(DATABASE, BUILD)
     page = BUILD / "index.html"
     page.write_text(page.read_text().replace("__SITE_URL__", SITE_URL))
 
-    with duckdb.connect(str(ROOT / "warehouse.duckdb"), read_only=True) as db:
+    with duckdb.connect(str(DATABASE), read_only=True) as db:
         weeks = db.sql(
             "select week_date::varchar, total_downloads::bigint, background_level, distortion, is_typical from weeks order by week_date"
         ).fetchall()
@@ -40,9 +42,6 @@ def main() -> None:
             # Each series starts at its first week, so new extensions stay short.
             start, *values = series.setdefault(extension, [position[week]])
             series[extension].extend([None] * (position[week] - start - len(values)) + [downloads])
-        db.sql("select * from weekly_downloads order by week_date, extension").write_parquet(
-            str(BUILD / "weekly_downloads.parquet"), compression="zstd"
-        )
 
     data = {
         "weeks": [dict(zip(("d", "total", "bg", "flag", "typical"), w)) for w in weeks],

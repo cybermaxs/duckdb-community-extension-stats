@@ -10,12 +10,15 @@ An unofficial dashboard of [DuckDB community extension](https://duckdb.org/commu
 
 GitHub Actions runs this every morning, after DuckDB updates its numbers:
 
-1. **Ingest** (`pipeline/ingest.py`): saves DuckDB's JSON file to `data/raw/<date>.json`, fills in any missing recent weeks, and loads everything into a local DuckDB file. The new snapshot is committed, so this repository is the database.
-2. **Model** (`dbt/`): dbt v2 cleans the data, marks distorted weeks, compares each extension with its typical week, and runs tests. If a test fails, the site keeps yesterday's version.
+1. **Ingest** (`pipeline/ingest.py`): adds DuckDB's latest numbers to `data/extension_stats.duckdb`, plus any recent weeks it lacks.
+2. **Model** (`dbt/`): in the same file, dbt v2 cleans the data, marks distorted weeks, compares each extension with its typical week, and runs tests. If a test fails, the site keeps yesterday's version.
 3. **Publish** (`pipeline/build_site.py`): writes the results next to the static page in `site/` and deploys to GitHub Pages.
 
-| dbt model | One row per |
+`data/extension_stats.duckdb` holds everything, and the updated file is committed daily:
+
+| Table | One row per |
 |---|---|
+| `raw.snapshots` | extension and published file, as published |
 | `weeks` | week, with totals and distorted weeks marked |
 | `weekly_downloads` | extension and week |
 | `extensions` | extension, comparing now with a typical week |
@@ -58,8 +61,10 @@ Add options to the address: `?compare=gsheets,h3&range=6m&scale=linear`
 ## Query the data in DuckDB
 
 ```sql
+ATTACH 'https://cybermaxs.github.io/duckdb-community-extension-stats/extension_stats.duckdb' AS stats;
+
 SELECT week_date, downloads
-FROM 'https://cybermaxs.github.io/duckdb-community-extension-stats/weekly_downloads.parquet'
+FROM stats.weekly_downloads
 WHERE extension = 'h3'
 ORDER BY week_date;
 ```

@@ -3,6 +3,6 @@ extension_stats:
   outputs:
     prod:
       type: duckdb
-      path: ../warehouse.duckdb
+      path: ../data/extension_stats.duckdb
       schema: main
       threads: 4

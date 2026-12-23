@@ -7,6 +7,6 @@ flags:
 models:
   extension_stats:
     staging:
-      +materialized: view
+      +materialized: ephemeral # a view would break when the file is attached under another name
     marts:
       +materialized: table
