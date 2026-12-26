@@ -507,6 +507,7 @@ dialog::backdrop {
   background: #0007;
 }
 .in {
+  min-height: 100%; /* Fill the panel: a click outside this box closes it. */
   padding: 22px 24px 32px;
 }
 .in h2 {
