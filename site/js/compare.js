@@ -1,19 +1,21 @@
 // "Compare extensions": up to five lines in one chart.
 import { drawChart } from "./chart.js";
-import { byName, extensions, pointsOf, ranked, weeksInRange } from "./data.js";
+import { COLOURS, byName, colourOf, extensions, pointsOf, ranked, weeksInRange } from "./data.js";
 import { $, copyText, dot, drawOptions, el } from "./dom.js";
 import { SCALES, comparisonQuery, linkTo, requested, updateUrl, view } from "./view.js";
 
-const COLOURS = [1, 2, 3, 4, 5];
-const colourVariable = (colour) => `var(--s${colour})`;
-
 /** Start with the extensions in the address, or else the four most downloaded. */
 export function chooseComparison() {
-  const pick = (names) => names.map((name, i) => ({ name, colour: COLOURS[i] }));
   const known = [...new Set(requested.compared)].filter((name) => byName.has(name));
-  if (known.length) view.compared = pick(known.slice(0, 5));
-  view.compared ??= pick(extensions.slice(0, 4).map(({ name }) => name));
+  if (known.length) view.compared = withColours(known.slice(0, 5));
+  view.compared ??= withColours(extensions.slice(0, 4).map(({ name }) => name));
   $("names").replaceChildren(...ranked.map(({ name }) => el("option", { value: name })));
+}
+
+/** Top extensions have the same colour as in the rest of the page. The others get those that are left. */
+function withColours(names) {
+  const free = COLOURS.filter((colour) => !names.some((name) => colourOf(name) === colour));
+  return names.map((name) => ({ name, colour: colourOf(name) ?? free.shift() }));
 }
 
 export function drawComparison() {
@@ -25,11 +27,7 @@ export function drawComparison() {
   $("chips").replaceChildren(...view.compared.map(chip));
 
   const weeks = weeksInRange();
-  const lines = view.compared.map(({ name, colour }) => ({
-    name,
-    colour: colourVariable(colour),
-    points: pointsOf(name, weeks),
-  }));
+  const lines = view.compared.map(({ name, colour }) => ({ name, colour, points: pointsOf(name, weeks) }));
   drawChart($("cmp"), lines, {
     label: "Weekly downloads of the selected extensions",
     height: 300,
@@ -47,7 +45,7 @@ function chip(item) {
   return el(
     "button",
     { type: "button", className: "chip", title: `Remove ${item.name}`, onclick: remove },
-    dot(colourVariable(item.colour)),
+    dot(item.colour),
     `${item.name} ×`,
   );
 }
@@ -58,7 +56,8 @@ export function addToComparison(name) {
   if (!view.compared.some((item) => item.name === name)) {
     if (view.compared.length >= 5) view.compared.pop();
     const used = view.compared.map((item) => item.colour);
-    view.compared.push({ name, colour: COLOURS.find((colour) => !used.includes(colour)) });
+    const colour = [colourOf(name), ...COLOURS].find((colour) => colour && !used.includes(colour));
+    view.compared.push({ name, colour });
     drawComparison();
   }
   keepComparison();
