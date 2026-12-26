@@ -7,6 +7,7 @@ import { formatDate, formatNumber, formatShare } from "./format.js";
 import { PERIODS, lastPeriod, linkTo, setUrl, updateUrl, view } from "./view.js";
 
 const panel = $("detail");
+let drawHistory; // draws the chart of the open panel
 
 export function openDetail(name) {
   const extension = byName.get(name);
@@ -35,15 +36,21 @@ export function openDetail(name) {
   if (!panel.open) panel.showModal();
   panel.scrollTop = 0;
 
-  // Drawn last, because the chart takes the width of the open panel.
   const line = { name, colour: colourOf(name) || "var(--s1)", points: pointsOf(name, weeks) };
-  drawChart(chart, [line], {
-    label: `${name} weekly downloads`,
-    height: 200,
-    fill: true,
-    circleDistorted: true,
-  });
+  drawHistory = () =>
+    drawChart(chart, [line], {
+      label: `${name} weekly downloads`,
+      height: 200,
+      fill: true,
+      circleDistorted: true,
+    });
+  drawHistory(); // Only now, because it takes the width of the open panel.
   setUrl(`ext=${name}`);
+}
+
+/** Fit the chart to the panel again, after the window changed size. */
+export function redrawDetail() {
+  if (panel.open) drawHistory();
 }
 
 panel.onclose = () => {

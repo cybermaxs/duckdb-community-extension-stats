@@ -1,7 +1,7 @@
 // Starts the page: load the numbers, draw every section, and refresh once an hour.
 import { chooseComparison } from "./compare.js";
 import { applyPeriod, byName, latest, loadData, totals, weeks } from "./data.js";
-import { openDetail } from "./detail.js";
+import { openDetail, redrawDetail } from "./detail.js";
 import { $, drawOptions } from "./dom.js";
 import { DAY, HOUR, formatDate, formatDay } from "./format.js";
 import { drawBoard, drawCards } from "./rankings.js";
@@ -73,7 +73,11 @@ addEventListener("resize", () => {
   if (innerWidth === width) return; // Phones resize the page when the address bar hides.
   width = innerWidth;
   clearTimeout(timer);
-  timer = setTimeout(() => weeks.length && drawTrends(), 120);
+  timer = setTimeout(() => {
+    if (!weeks.length) return;
+    drawTrends();
+    redrawDetail();
+  }, 120);
 });
 
 await refresh();
