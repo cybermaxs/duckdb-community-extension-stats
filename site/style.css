@@ -489,6 +489,12 @@ svg text {
 figure {
   margin: 14px 0 0;
 }
+figure svg {
+  touch-action: pan-y pinch-zoom; /* Dragging a finger sideways reads the chart. */
+}
+figure rect:focus:not(:focus-visible) {
+  outline: none; /* Browsers frame the chart after a tap or a click. Only the keyboard needs that. */
+}
 
 /* Detail panel */
 dialog {

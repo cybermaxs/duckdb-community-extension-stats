@@ -232,7 +232,7 @@ function drawReleases({ root, top, bottom, start, end, x }, releases) {
     });
 }
 
-/** Show the figures of the week under the pointer, or of the week picked with the arrow keys. */
+/** Show the figures of the week under the pointer or finger, or of the week picked with the arrow keys. */
 function addTooltip({ root, width, height, top, bottom, x }, lines, times, { stacked, releases = [] }) {
   const cursor = svg("line", {
     y1: top,
@@ -279,13 +279,24 @@ function addTooltip({ root, width, height, top, bottom, x }, lines, times, { sta
     hideTip();
   }
 
-  surface.onpointermove = (event) => {
+  function pick(event) {
     const at = event.clientX - root.getBoundingClientRect().left;
     const distance = (i) => Math.abs(x(times[i]) - at);
     picked = times.reduce((best, _, i) => (distance(i) < distance(best) ? i : best), 0);
-    show(event);
+    // Next to a finger, a hand would cover the figures.
+    if (event.pointerType === "touch") showAtPicked();
+    else show(event);
+  }
+
+  surface.onpointermove = pick;
+  surface.onpointerup = pick; // A tap does not move.
+  surface.onpointerleave = (event) => {
+    if (event.pointerType !== "touch") return hide();
+    // The finger was lifted. Keep the figures until the next touch or scroll.
+    for (const type of ["pointerdown", "scroll", "resize"]) {
+      addEventListener(type, hide, { capture: true, once: true });
+    }
   };
-  surface.onpointerleave = hide;
   surface.onblur = hide;
   surface.onfocus = () => {
     if (surface.matches(":focus-visible")) showAtPicked();
