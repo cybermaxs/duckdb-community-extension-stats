@@ -10,11 +10,9 @@ const colourVariable = (colour) => `var(--s${colour})`;
 /** Start with the extensions in the address, or else the four most downloaded. */
 export function chooseComparison() {
   const pick = (names) => names.map((name, i) => ({ name, colour: COLOURS[i] }));
-  if (requested.compared.length) {
-    const known = [...new Set(requested.compared)].filter((name) => byName.has(name));
-    view.compared = pick(known.slice(0, 5));
-  }
-  if (!view.compared.length) view.compared = pick(extensions.slice(0, 4).map(({ name }) => name));
+  const known = [...new Set(requested.compared)].filter((name) => byName.has(name));
+  if (known.length) view.compared = pick(known.slice(0, 5));
+  view.compared ??= pick(extensions.slice(0, 4).map(({ name }) => name));
   $("names").replaceChildren(...ranked.map(({ name }) => el("option", { value: name })));
 }
 

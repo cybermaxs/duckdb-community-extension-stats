@@ -37,7 +37,7 @@ export const view = {
   rows: 10, // shown in the ranking
   range: option("range", RANGES, "6m"), // for the trends
   scale: option("scale", SCALES, "log"),
-  compared: [], // up to five of { name, colour }, where colour is 1 to 5
+  compared: null, // up to five of { name, colour }, where colour is 1 to 5. Chosen once there are numbers.
   usedLast: requested.compared.length ? "comparison" : "ranking", // the one in the address
 };
 
