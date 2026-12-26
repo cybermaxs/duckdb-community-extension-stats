@@ -7,7 +7,7 @@ import { DAY, HOUR, formatDate, formatDay } from "./format.js";
 import { drawBoard, drawCards } from "./rankings.js";
 import "./search.js";
 import { drawTrends } from "./trends.js";
-import { PERIODS, rankingQuery, requested, setUrl, view } from "./view.js";
+import { PERIODS, requested, updateUrl, view } from "./view.js";
 
 async function refresh() {
   let failed = false;
@@ -50,7 +50,7 @@ function drawPeriod() {
     view.rows = 10;
     applyPeriod();
     draw();
-    setUrl(rankingQuery());
+    updateUrl();
   });
 
   const { from, to, distortedWeeks } = totals;

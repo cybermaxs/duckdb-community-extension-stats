@@ -4,7 +4,7 @@ import { colourOf, latest, ranked, rankings, realUse, recentPoints, totals } fro
 import { openDetail } from "./detail.js";
 import { $, changeLabel, el } from "./dom.js";
 import { formatDay, formatNumber, formatShare, formatShort } from "./format.js";
-import { PERIODS, TABS, lastPeriod, rankingQuery, setUrl, view } from "./view.js";
+import { PERIODS, TABS, lastPeriod, updateUrl, view } from "./view.js";
 
 const REAL_USE = { strong: ["Strong", "s2"], some: ["Some", "s1"], none: ["None yet", ""] };
 
@@ -97,7 +97,7 @@ function openTab(key) {
   view.rows = 10;
   drawBoard();
   $(`t-${key}`).focus();
-  setUrl(rankingQuery());
+  updateUrl("ranking");
 }
 
 $("tabs").onkeydown = (event) => {

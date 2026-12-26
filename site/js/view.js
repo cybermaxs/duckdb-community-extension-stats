@@ -25,6 +25,12 @@ function option(name, allowed, fallback) {
   return Object.hasOwn(allowed, value) ? value : fallback;
 }
 
+/** Extension names in the address. The comparison ones are dropped once the visitor changes something. */
+export const requested = {
+  extension: params.get("ext"),
+  compared: (params.get("compare") || "").split(",").filter(Boolean),
+};
+
 export const view = {
   period: option("period", PERIODS, "7"), // for the cards and rankings
   tab: option("show", TABS, "top"),
@@ -32,18 +38,13 @@ export const view = {
   range: option("range", RANGES, "6m"), // for the trends
   scale: option("scale", SCALES, "log"),
   compared: [], // up to five of { name, colour }, where colour is 1 to 5
-};
-
-/** Extension names in the address. The comparison ones are dropped once the visitor changes something. */
-export const requested = {
-  extension: params.get("ext"),
-  compared: (params.get("compare") || "").split(",").filter(Boolean),
+  usedLast: requested.compared.length ? "comparison" : "ranking", // the one in the address
 };
 
 /** "last 7 days" */
 export const lastPeriod = () => `last ${PERIODS[view.period]}`;
 
-export const rankingQuery = () => (view.tab === "top" ? "" : `show=${view.tab}`);
+const rankingQuery = () => (view.tab === "top" ? "" : `show=${view.tab}`);
 
 export function comparisonQuery() {
   const names = view.compared.map((item) => item.name).join(",");
@@ -63,4 +64,10 @@ export function setUrl(query) {
   } catch {
     // Browsers may refuse, for example after too many changes. The page works without it.
   }
+}
+
+/** Put the ranking or the comparison in the address: the one just used, or else the one used last. */
+export function updateUrl(used = view.usedLast) {
+  view.usedLast = used;
+  setUrl(used === "comparison" ? comparisonQuery() : rankingQuery());
 }

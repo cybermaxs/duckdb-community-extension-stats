@@ -2,7 +2,7 @@
 import { drawChart } from "./chart.js";
 import { byName, extensions, pointsOf, ranked, weeksInRange } from "./data.js";
 import { $, copyText, dot, drawOptions, el } from "./dom.js";
-import { SCALES, comparisonQuery, linkTo, requested, setUrl, view } from "./view.js";
+import { SCALES, comparisonQuery, linkTo, requested, updateUrl, view } from "./view.js";
 
 const COLOURS = [1, 2, 3, 4, 5];
 const colourVariable = (colour) => `var(--s${colour})`;
@@ -56,17 +56,19 @@ function chip(item) {
 
 /** Add an extension, in place of the last one if there are already five. */
 export function addToComparison(name) {
-  if (!byName.has(name) || view.compared.some((item) => item.name === name)) return;
-  if (view.compared.length >= 5) view.compared.pop();
-  const used = view.compared.map((item) => item.colour);
-  view.compared.push({ name, colour: COLOURS.find((colour) => !used.includes(colour)) });
-  drawComparison();
+  if (!byName.has(name)) return;
+  if (!view.compared.some((item) => item.name === name)) {
+    if (view.compared.length >= 5) view.compared.pop();
+    const used = view.compared.map((item) => item.colour);
+    view.compared.push({ name, colour: COLOURS.find((colour) => !used.includes(colour)) });
+    drawComparison();
+  }
   keepComparison();
 }
 
 /** Put the comparison in the address. From now on it replaces the one the visitor came with. */
 export function keepComparison() {
-  setUrl(comparisonQuery());
+  updateUrl("comparison");
   requested.compared = [];
 }
 

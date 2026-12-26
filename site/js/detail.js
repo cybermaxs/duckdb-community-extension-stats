@@ -4,7 +4,7 @@ import { addToComparison } from "./compare.js";
 import { byName, colourOf, pointsOf, realUse, weeks } from "./data.js";
 import { $, changeLabel, copyText, el } from "./dom.js";
 import { formatDate, formatNumber, formatShare } from "./format.js";
-import { PERIODS, lastPeriod, linkTo, rankingQuery, setUrl, view } from "./view.js";
+import { PERIODS, lastPeriod, linkTo, setUrl, updateUrl, view } from "./view.js";
 
 const panel = $("detail");
 
@@ -48,7 +48,7 @@ export function openDetail(name) {
 
 panel.onclose = () => {
   hideTip();
-  setUrl(rankingQuery());
+  updateUrl();
 };
 
 panel.onclick = (event) => {
