@@ -12,7 +12,7 @@ GitHub Actions runs this every morning, after DuckDB updates its numbers:
 
 1. **Ingest** (`pipeline/ingest.py`): adds DuckDB's latest numbers to `data/extension_stats.duckdb`, plus any recent weeks it lacks. It also saves what each extension does, from the [community repository](https://github.com/duckdb/community-extensions), and DuckDB's [release dates](https://github.com/duckdb/duckdb/releases).
 2. **Transform** (`pipeline/transform.py`): runs the numbered files in `sql/`, which clean the data, mark distorted weeks and compare each extension with its typical week. Then it runs `sql/checks.sql`. If a model or check fails, the tables and the site keep yesterday's version. To add a table, add a numbered file.
-3. **Publish** (`pipeline/build_site.py`): writes the results next to the static page in `site/` and deploys to GitHub Pages.
+3. **Publish** (`pipeline/build_site.py`): writes the results next to the static page in `site/` and deploys to GitHub Pages. The page is plain HTML, CSS and JavaScript: `site/js/` has one file per section of the page, and a few shared ones.
 
 `data/extension_stats.duckdb` holds everything, and the updated file is committed daily:
 
