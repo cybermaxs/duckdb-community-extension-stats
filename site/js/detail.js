@@ -61,8 +61,8 @@ const button = (label, onclick, className = "btn") =>
 const link = (label, href) => el("a", { className: "btn", href, target: "_blank", rel: "noopener" }, label);
 
 /** "Written in C++ · first seen 6 Oct 2024" */
-function origin({ language, firstSeen }) {
-  const orEarlier = firstSeen === weeks[0].time ? " or earlier" : "";
+function origin({ language, firstSeen, isFirstSeenExact }) {
+  const orEarlier = isFirstSeenExact ? "" : " or earlier";
   const seen = `first seen ${formatDate(firstSeen)}${orEarlier}`;
   return language ? `Written in ${language} · ${seen}` : seen;
 }

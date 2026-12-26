@@ -37,6 +37,7 @@ export async function loadData() {
     repo: extension.repo,
     isListed: extension.listed,
     firstSeen: toTime(extension.first),
+    isFirstSeenExact: extension.firstExact,
     bestNormalWeek: extension.best,
     periods: extension.p,
   }));

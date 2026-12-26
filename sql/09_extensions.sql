@@ -16,6 +16,7 @@ select
     i.github_repo,
     i.extension is not null as is_listed,
     f.first_seen,
+    f.is_exact as first_seen_is_exact,
     coalesce(p.downloads, 0) as downloads_now,
     p.weekly_before as downloads_typical,
     p.change_ratio,
