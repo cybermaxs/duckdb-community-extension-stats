@@ -37,7 +37,8 @@ def main() -> None:
         releases = db.sql("select version, released_on::varchar from releases order by released_on").fetchall()
         extensions = db.sql(
             """
-            select extension, first_seen::varchar, best_normal_week, is_listed, description, language, github_repo
+            select extension, first_seen::varchar, first_seen_is_exact, best_normal_week, is_listed, description,
+                   language, github_repo
             from extensions order by downloads_now desc, extension
             """
         ).fetchall()
@@ -65,7 +66,11 @@ def main() -> None:
         "releases": releases,
         # Each period holds: now, share, rank, weekly, before, change, x, xBefore, isNew
         "extensions": [
-            dict(zip(("name", "first", "best", "listed", "desc", "lang", "repo"), e), p=figures[e[0]], series=series[e[0]])
+            dict(
+                zip(("name", "first", "firstExact", "best", "listed", "desc", "lang", "repo"), e),
+                p=figures[e[0]],
+                series=series[e[0]],
+            )
             for e in extensions
         ],
     }
