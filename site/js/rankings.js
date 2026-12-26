@@ -60,10 +60,11 @@ export function drawBoard() {
 
   const more = $("more");
   const shown = view.rows;
+  const next = shown <= 10 ? Math.min(35, list.length) : list.length;
   more.hidden = shown >= list.length;
-  more.textContent = shown <= 10 ? "Show 25 more" : `Show all ${list.length}`;
+  more.textContent = next < list.length ? `Show ${next - shown} more` : `Show all ${list.length}`;
   more.onclick = () => {
-    view.rows = shown <= 10 ? 35 : list.length;
+    view.rows = next;
     drawBoard();
     $("rows").querySelectorAll(".name")[shown]?.focus();
   };
