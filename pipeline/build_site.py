@@ -16,6 +16,30 @@ DATABASE = ROOT / "data" / "extension_stats.duckdb"
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000").rstrip("/")
 
 
+def top_six_by_colour(db: duckdb.DuckDBPyConnection) -> list[str]:
+    """Return the top six extensions, in the order of the page's colours.
+
+    Whoever enters the top six takes the colour of one that left it, and the others keep theirs.
+    Going through the days in order gives the same answer every time, so there is nothing to store.
+    """
+    days = db.sql(
+        """
+        select list(extension order by downloads desc, extension)[:6]
+        from raw.snapshots
+        where extension in (select extension from extensions)
+          -- The top six of this day got the colours by rank. A later day would hand them out again.
+          and snapshot_date >= date '2026-12-26'
+        group by snapshot_date
+        order by snapshot_date
+        """
+    ).fetchall()
+    colours: list[str] = []
+    for (top,) in days:
+        new = iter([extension for extension in top if extension not in colours])
+        colours = [extension if extension in top else next(new) for extension in colours] or top
+    return colours
+
+
 def main() -> None:
     shutil.rmtree(BUILD, ignore_errors=True)
     shutil.copytree(ROOT / "site", BUILD)
@@ -59,11 +83,13 @@ def main() -> None:
             # Each series starts at its first week, so new extensions stay short.
             start, *values = series.setdefault(extension, [position[week]])
             series[extension].extend([None] * (position[week] - start - len(values)) + [downloads])
+        colours = top_six_by_colour(db)
 
     data = {
         "weeks": [dict(zip(("d", "total", "bg", "flag", "typical"), w)) for w in weeks],
         "periods": {p[0]: dict(zip(("from", "to", "total", "chg", "bg", "odd"), p[1:])) for p in periods},
         "releases": releases,
+        "colours": colours,
         # Each period holds: now, share, rank, weekly, before, change, x, xBefore, isNew
         "extensions": [
             dict(
