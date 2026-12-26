@@ -2,8 +2,8 @@
 import { drawChart } from "./chart.js";
 import { drawComparison, keepComparison } from "./compare.js";
 import {
-  byName,
   colourOf,
+  extensions,
   massDownloads,
   ranked,
   releaseBetween,
@@ -51,8 +51,7 @@ function drawTotal(weeks) {
 }
 
 function drawShares(weeks) {
-  const names = topNames();
-  const bands = names.map((name) => ({ name, colour: colourOf(name), points: [] }));
+  const bands = topNames().map((name) => ({ name, colour: colourOf(name), points: [] }));
   const others = { name: "All others", colour: "var(--other)", points: [] };
 
   // When everything is mass-downloaded, every share collapses although nobody lost downloads.
@@ -75,21 +74,21 @@ function drawShares(weeks) {
     },
   });
 
-  const sumOfShares = (extensions) => extensions.reduce((sum, extension) => sum + extension.share, 0);
+  const sumOfShares = (list) => list.reduce((sum, extension) => sum + extension.share, 0);
   const top10 = formatShare(sumOfShares(ranked.slice(0, 10)));
   $("sharesub").textContent = `The top 10 account for ${top10} of the ${lastPeriod()}`;
 
-  const key = ({ name, colour }, share) => [
+  const key = (name, colour, share) => [
     dot(colour),
     el("span", { className: "clip" }, name),
     el("b", {}, formatShare(share)),
   ];
-  const top = names.map((name) => byName.get(name));
+  const top = extensions.filter(({ name }) => colourOf(name)); // The most downloaded first, unlike the bands.
   $("sharekey").replaceChildren(
-    ...bands.map((band, i) =>
-      el("button", { type: "button", onclick: () => openDetail(band.name) }, ...key(band, top[i].share)),
+    ...top.map(({ name, share }) =>
+      el("button", { type: "button", onclick: () => openDetail(name) }, ...key(name, colourOf(name), share)),
     ),
-    el("div", {}, ...key(others, 1 - sumOfShares(top))),
+    el("div", {}, ...key(others.name, others.colour, 1 - sumOfShares(top))),
   );
 
   $("sharenote").textContent = massDownloads(weeks)

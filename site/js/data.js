@@ -2,6 +2,9 @@
 import { DAY } from "./format.js";
 import { RANGES, view } from "./view.js";
 
+/** For lines and bands, in an order where neighbours are easy to tell apart, also for colour-blind people. */
+export const COLOURS = [1, 2, 3, 4, 5, 6].map((number) => `var(--s${number})`);
+
 // Other files can read these, but only this file can change them.
 export let weeks = []; // { time, total, distortion: "bulk", "low" or null, downloads: Map of name to downloads }
 export let latest; // the last week
@@ -12,7 +15,7 @@ export let byName = new Map();
 export let totals; // for the chosen period
 
 let periods;
-let colours = new Map();
+let colours = new Map(); // of the top extensions, in the order of COLOURS
 
 const toTime = (date) => Date.parse(date + "T00:00:00Z");
 
@@ -51,8 +54,10 @@ export async function loadData() {
     });
   }
 
-  // Colours follow the last 7 days in every period, so an extension never changes colour.
-  colours = new Map(extensions.slice(0, 6).map(({ name }, i) => [name, `var(--s${i + 1})`]));
+  // build_site.py chooses who gets which, so that an extension keeps its colour from day to day.
+  // Browsers can use the previous data.json for some minutes after an update. It may have no colours.
+  const top = data.colours ?? extensions.slice(0, 6).map(({ name }) => name);
+  colours = new Map(top.map((name, i) => [name, COLOURS[i]]));
   applyPeriod();
 }
 
@@ -106,6 +111,7 @@ export function realUse({ timesBackground }) {
 /** The colour of a top extension, or undefined. */
 export const colourOf = (name) => colours.get(name);
 
+/** The top extensions, in the order of COLOURS. */
 export const topNames = () => [...colours.keys()];
 
 export const weeksInRange = () =>
