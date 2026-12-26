@@ -53,13 +53,14 @@ function hideList() {
 }
 
 function result(extension, i) {
-  const onpointerdown = (event) => {
-    event.preventDefault();
-    choose(extension);
-  };
   return el(
     "li",
-    { role: "option", id: `o${i}`, "aria-selected": i === selected, onpointerdown },
+    {
+      role: "option",
+      id: `o${i}`,
+      "aria-selected": i === selected,
+      onclick: () => choose(extension),
+    },
     el("b", { className: "clip" }, extension.name),
     el("span", { className: "sub" }, formatShort(extension.downloads)),
     el("span", { className: "sub clip" }, extension.description || ""),
@@ -76,6 +77,8 @@ function choose(extension) {
 input.oninput = search;
 input.onfocus = search;
 input.onblur = hideList;
+// Keep the focus in the box during a click, or the list would be hidden before the click ends.
+list.onmousedown = (event) => event.preventDefault();
 
 input.onkeydown = (event) => {
   const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
