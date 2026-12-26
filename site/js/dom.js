@@ -53,7 +53,7 @@ export function drawOptions(id, options, current, onPick) {
 
 /** Copy text, and say so on the button for two seconds. */
 export async function copyText(button, text) {
-  const label = button.textContent;
+  const label = (button.dataset.label ??= button.textContent); // It may still say "Copied" from the last click.
   try {
     await navigator.clipboard.writeText(text);
     button.textContent = "Copied";
