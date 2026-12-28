@@ -55,7 +55,7 @@ export function drawBoard() {
   drawTabs(lists);
   $("boardsub").textContent = explanation();
   $("rows").replaceChildren(
-    list.length ? table(list) : el("p", { className: "sub" }, "Nothing to show this week."),
+    list.length ? table(list) : el("p", { className: "sub" }, `Nothing to show for the ${lastPeriod()}.`),
   );
 
   const more = $("more");

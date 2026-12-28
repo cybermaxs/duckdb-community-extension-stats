@@ -96,7 +96,9 @@ function valueScale(points, { stacked, log }) {
 /** Up to five round values, from 0 to just past the largest. */
 function roundTicks(largest) {
   const power = 10 ** Math.floor(Math.log10(largest));
-  const step = [0.25, 0.5, 1, 2, 2.5, 5].map((size) => size * power).find((size) => size * 4 >= largest);
+  const step = [0.25, 0.5, 1, 2, 2.5, 5]
+    .map((size) => size * power)
+    .find((size) => size * 4 >= largest && Number.isInteger(size));
   const ticks = [0, 1, 2, 3, 4].map((i) => i * step);
   return ticks.filter((_, i) => i === 0 || ticks[i - 1] < largest);
 }
