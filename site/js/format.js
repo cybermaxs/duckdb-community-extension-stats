@@ -22,7 +22,7 @@ export const formatNumber = (n) => (n == null ? "–" : Math.round(n).toLocaleSt
 
 /** "1.23M" */
 export function formatShort(n) {
-  if (n >= 1e6) return Number((n / 1e6).toFixed(n < 1e7 ? 2 : 1)) + "M";
+  if (n >= 999_500) return Number((n / 1e6).toFixed(n < 1e7 ? 2 : 1)) + "M";
   if (n >= 1e4) return Number((n / 1e3).toFixed(n < 1e5 ? 1 : 0)) + "K";
   return formatNumber(n);
 }

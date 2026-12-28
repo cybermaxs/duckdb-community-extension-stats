@@ -2,7 +2,10 @@ name: Refresh and publish
 
 on:
   schedule:
-    - cron: "23 5 * * *" # DuckDB updates its file around 04:00 UTC
+    # DuckDB overwrites its file around 04:00 UTC. The second run is there in case the first one
+    # fails or is skipped, and commits nothing if there is nothing new. GitHub often starts them hours late.
+    - cron: "23 5 * * *"
+    - cron: "23 13 * * *"
   push:
     branches: [main]
   workflow_dispatch:

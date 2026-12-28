@@ -442,11 +442,6 @@ td.c-rank {
   background: color-mix(in srgb, var(--s4) 20%, var(--surface));
   color: var(--ink);
 }
-.big {
-  font-size: 34px;
-  font-weight: 650;
-  line-height: 1.2;
-}
 
 /* Charts and legends */
 .legend {

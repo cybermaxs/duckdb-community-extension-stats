@@ -87,7 +87,7 @@ input.onkeydown = (event) => {
     choose(matches[selected]);
   } else if (event.key === "Escape") {
     input.value = "";
-    hideList();
+    search(); // Also forgets the matches, or Enter would open the first one.
   } else if (step && matches.length) {
     event.preventDefault();
     selected = (selected + step + matches.length) % matches.length;

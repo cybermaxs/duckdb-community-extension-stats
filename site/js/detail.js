@@ -58,8 +58,11 @@ panel.onclose = () => {
   updateUrl();
 };
 
+// Selecting text can end outside the panel, so look at where the click started too.
+let startedOutside = false;
+panel.onpointerdown = (event) => (startedOutside = event.target === panel);
 panel.onclick = (event) => {
-  if (event.target === panel) panel.close();
+  if (event.target === panel && startedOutside) panel.close();
 };
 
 const button = (label, onclick, className = "btn") =>

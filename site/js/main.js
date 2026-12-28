@@ -43,6 +43,12 @@ function drawStatus() {
       : `Updated daily, last on ${formatDate(latest.time)}`;
 }
 
+/** The current week always counts in the 7-day figures, so say when they are not to be trusted. */
+const UNUSUAL_WEEK = {
+  bulk: ". Nearly every extension jumped this week, so an increase says little.",
+  low: ". Unusually low for nearly every extension, perhaps incomplete, so a decrease says little.",
+};
+
 function drawPeriod() {
   const options = Object.entries(PERIODS).map(([key, label]) => [key, `Last ${label}`]);
   drawOptions("period", options, view.period, (period) => {
@@ -57,7 +63,7 @@ function drawPeriod() {
   const fullWeeks = { 30: " (4 full weeks)", 90: " (13 full weeks)" }[view.period] || "";
   const unusual = distortedWeeks
     ? `. Includes ${distortedWeeks} unusual week${distortedWeeks > 1 ? "s" : ""}, left out of the comparisons.`
-    : "";
+    : (view.period === "7" && UNUSUAL_WEEK[latest.distortion]) || "";
   $("span").textContent = `${formatDay(from)} to ${formatDate(to)}${fullWeeks}${unusual}`;
 }
 

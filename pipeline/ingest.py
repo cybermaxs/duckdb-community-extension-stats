@@ -7,13 +7,16 @@ file, so raw.snapshots is the only daily history.
   python pipeline/ingest.py --backfill   the whole weekly archive
 """
 import argparse
+import http.client
 import io
 import json
 import os
 import re
 import tarfile
+import time
 import urllib.error
 import urllib.request
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
@@ -44,9 +47,10 @@ def fetch(path: str) -> bytes | None:
                 return None
             if attempt == 2:
                 raise
-        except (urllib.error.URLError, TimeoutError):
+        except (OSError, http.client.HTTPException):  # Also a connection that breaks half way.
             if attempt == 2:
                 raise
+        time.sleep(5 * (attempt + 1))
 
 
 def snapshot_date(body: bytes) -> date:
@@ -88,7 +92,7 @@ def save_descriptions(db: duckdb.DuckDBPyConnection) -> None:
                     print(f"Skipped the description of {parts[2]}: {error!r}")
                     continue
                 rows.append([parts[2], *(None if value is None else str(value).strip() for value in row)])
-    except (OSError, tarfile.TarError) as error:
+    except (OSError, EOFError, zlib.error, http.client.HTTPException, tarfile.TarError) as error:
         print(f"::warning::Descriptions not updated: {error!r}")
         return
     if len(rows) < 200:
@@ -108,7 +112,7 @@ def save_releases(db: duckdb.DuckDBPyConnection) -> None:
             for release in json.loads(fetch(RELEASES) or b"[]")
             if re.fullmatch(r"v\d+\.\d+\.\d+", release["tag_name"]) and not release["draft"] and not release["prerelease"]
         ]
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as error:
         print(f"::warning::Releases not updated: {error!r}")
         return
     if not rows:

@@ -8,7 +8,7 @@ An unofficial dashboard of [DuckDB community extension](https://duckdb.org/commu
 
 ## How it works
 
-GitHub Actions runs this every morning, after DuckDB updates its numbers:
+GitHub Actions runs this every day, after DuckDB updates its numbers, and once more in case the first run failed:
 
 1. **Ingest** (`pipeline/ingest.py`): adds DuckDB's latest numbers to `data/extension_stats.duckdb`, plus any recent weeks it lacks. It also saves what each extension does, from the [community repository](https://github.com/duckdb/community-extensions), and DuckDB's [release dates](https://github.com/duckdb/duckdb/releases).
 2. **Transform** (`pipeline/transform.py`): runs the numbered files in `sql/`, which clean the data, mark distorted weeks and compare each extension with its typical week. Then it runs `sql/checks.sql`. If a model or check fails, the tables and the site keep yesterday's version. To add a table, add a numbered file.
@@ -63,7 +63,7 @@ Add options to the address, for example `?compare=gsheets,h3&range=6m&scale=line
 
 - They count downloads, not users. CI jobs and mirrors are included.
 - Most extensions get a similar number of downloads each week, probably from automated traffic. The page calls the median the "background level" and compares new extensions with it.
-- Weeks when nearly every extension jumped or dropped together are marked, and left out of "typical week" figures and comparisons.
+- Weeks when nearly every extension jumped or dropped together are marked, and left out of "typical week" figures and comparisons. The current week always counts, so the page says when it is one of them.
 - DuckDB releases often lift every extension at once, because each version needs its own builds. The biggest case is DuckDB 2.0, released on 21 October 2026: total downloads rose about 5 times in two weeks, then fell back. The share chart hides those two weeks.
 - The week to 13 December 2026 is unusually low for almost everything. DuckDB's logs may be incomplete.
 - Everything starts on 16 November 2025, because DuckDB's archive has holes before that.
@@ -83,6 +83,8 @@ ORDER BY week_date;
 ## Contributing
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/), such as `feat: add a chart` or `fix: correct a label`.
+
+Pull requests are checked by building the tables and the site from the committed numbers.
 
 ## License
 
