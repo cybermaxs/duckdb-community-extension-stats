@@ -8,7 +8,7 @@ An unofficial dashboard of [DuckDB community extension](https://duckdb.org/commu
 
 ## How it works
 
-GitHub Actions runs this every morning, after DuckDB updates its numbers:
+GitHub Actions runs this every day, after DuckDB updates its numbers, and once more in case the first run failed:
 
 1. **Ingest** (`pipeline/ingest.py`): adds DuckDB's latest numbers to `data/extension_stats.duckdb`, plus any recent weeks it lacks. It also saves what each extension does, from the [community repository](https://github.com/duckdb/community-extensions), and DuckDB's [release dates](https://github.com/duckdb/duckdb/releases).
 2. **Transform** (`pipeline/transform.py`): runs the numbered files in `sql/`, which clean the data, mark distorted weeks and compare each extension with its typical week. Then it runs `sql/checks.sql`. If a model or check fails, the tables and the site keep yesterday's version. To add a table, add a numbered file.
