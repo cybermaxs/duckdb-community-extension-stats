@@ -1,16 +1,7 @@
 // "Trends": total downloads, and the share of the top extensions.
 import { drawChart } from "./chart.js";
 import { drawComparison, keepComparison } from "./compare.js";
-import {
-  colourOf,
-  extensions,
-  massDownloads,
-  ranked,
-  releaseBetween,
-  releases,
-  topNames,
-  weeksInRange,
-} from "./data.js";
+import { colourOf, massDownloads, ranked, releaseBetween, releases, topNames, weeksInRange } from "./data.js";
 import { openDetail } from "./detail.js";
 import { $, dot, drawOptions, el } from "./dom.js";
 import { DAY, formatDay, formatShare } from "./format.js";
@@ -83,7 +74,7 @@ function drawShares(weeks) {
     el("span", { className: "clip" }, name),
     el("b", {}, formatShare(share)),
   ];
-  const top = extensions.filter(({ name }) => colourOf(name)); // The most downloaded first, unlike the bands.
+  const top = ranked.filter(({ name }) => colourOf(name)); // The most downloaded first, unlike the bands.
   $("sharekey").replaceChildren(
     ...top.map(({ name, share }) =>
       el("button", { type: "button", onclick: () => openDetail(name) }, ...key(name, colourOf(name), share)),
