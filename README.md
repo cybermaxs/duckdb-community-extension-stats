@@ -84,6 +84,8 @@ ORDER BY week_date;
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/), such as `feat: add a chart` or `fix: correct a label`.
 
+Pull requests are checked by building the tables and the site from the committed numbers.
+
 ## License
 
 The code is under the [MIT license](LICENSE). The download data comes from DuckDB. This project is not affiliated with DuckDB.
