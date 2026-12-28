@@ -94,7 +94,7 @@ def main() -> None:
         "extensions": [
             dict(
                 zip(("name", "first", "firstExact", "best", "listed", "desc", "lang", "repo"), e),
-                p=figures[e[0]],
+                p=figures.get(e[0], {}),  # Empty if it had no downloads in any period, or the one before.
                 series=series[e[0]],
             )
             for e in extensions
