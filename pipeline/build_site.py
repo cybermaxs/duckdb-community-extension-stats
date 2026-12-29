@@ -3,10 +3,12 @@
 SITE_URL is the public address, used by link previews. GitHub Actions passes the
 address configured in the Pages settings, so a custom domain needs no code change.
 """
+import hashlib
 import json
 import os
 import re
 import shutil
+from pathlib import Path
 
 import duckdb
 
@@ -59,12 +61,26 @@ def fill_in(page: str, source: Source) -> str:
     return page
 
 
+def add_version(folder: Path) -> None:
+    """Add ?v=… to the addresses of the CSS and JavaScript files, so a new page never uses old ones.
+
+    GitHub Pages lets browsers keep every file for 10 minutes. The version comes from the contents, so it
+    changes only when they do. It is the same for all files: a script loaded under two addresses would run twice.
+    """
+    scripts = sorted((folder / "js").glob("*.js"))
+    contents = b"".join(file.read_bytes() for file in [folder / "style.css", *scripts])
+    version = hashlib.sha256(contents).hexdigest()[:8]
+    for file in [folder / "index.html", *scripts]:
+        file.write_text(re.sub(r'"(style\.css|(?:js|\.)/\w+\.js)"', rf'"\1?v={version}"', file.read_text()))
+
+
 def build(source: Source) -> None:
     folder = BUILD / source.folder
     shutil.copytree(ROOT / "site", folder, dirs_exist_ok=True)
     shutil.copy(source.database, folder)
     page = folder / "index.html"
     page.write_text(fill_in(page.read_text(), source))
+    add_version(folder)
 
     with duckdb.connect(str(source.database), read_only=True) as db:
         weeks = db.sql(
