@@ -9,4 +9,4 @@ select
         else language
     end as language,
     case when regexp_full_match(github_repo, '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+') then github_repo end as github_repo
-from raw.extension_info;
+from source_extension_info;

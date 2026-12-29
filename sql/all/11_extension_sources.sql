@@ -3,28 +3,18 @@
 create or replace table extension_sources as
 with candidates as (
     select
-        'core' as source,
+        source,
         extension,
         sum(downloads) as downloads,
-        extension in (select extension from core.raw.extension_info) as is_listed
-    from core.raw.snapshots
-    group by extension
-
-    union all
-
-    select
-        'community',
-        extension,
-        sum(downloads),
-        extension in (select extension from community.raw.extension_info)
-    from community.raw.snapshots
-    group by extension
+        (source, extension) in (select (source, extension) from raw.extension_info) as is_listed
+    from raw.snapshots
+    group by source, extension
 )
 
 select extension, source
 from candidates
 where extension in (select extension from extensions)
--- Core first if both list it, as in raw.extension_info.
+-- Core first if both list it, as in sql/all/00_source.sql.
 qualify row_number() over (
     partition by extension
     order by is_listed desc, is_listed and source = 'core' desc, downloads desc, source

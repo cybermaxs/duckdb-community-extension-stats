@@ -12,7 +12,8 @@ from pathlib import Path
 
 import duckdb
 
-from sources import ALL, COMMUNITY, PAGES, ROOT, SOURCES, Source
+from sources import ALL, COMMUNITY, DATABASE, PAGES, ROOT, SOURCES, Source
+from transform import choose
 
 BUILD = ROOT / "build"
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000").rstrip("/")
@@ -27,7 +28,7 @@ def top_six_by_colour(db: duckdb.DuckDBPyConnection) -> list[str]:
     days = db.sql(
         """
         select list(extension order by downloads desc, extension)[:6]
-        from raw.snapshots
+        from source_snapshots
         where extension in (select extension from extensions)
           -- The top six of this day got the colours by rank. A later day would hand them out again.
           and snapshot_date >= date '2026-12-26'
@@ -77,12 +78,12 @@ def add_version(folder: Path) -> None:
 def build(source: Source) -> None:
     folder = BUILD / source.folder
     shutil.copytree(ROOT / "site", folder, dirs_exist_ok=True)
-    shutil.copy(source.database, folder)
     page = folder / "index.html"
     page.write_text(fill_in(page.read_text(), source))
     add_version(folder)
 
-    with duckdb.connect(str(source.database), read_only=True) as db:
+    with duckdb.connect(str(DATABASE), read_only=True) as db:
+        choose(db, source)
         weeks = db.sql(
             "select week_date::varchar, total_downloads::bigint, background_level, distortion, is_typical from weeks order by week_date"
         ).fetchall()
@@ -147,6 +148,7 @@ def main() -> None:
     shutil.rmtree(BUILD, ignore_errors=True)
     for source in PAGES:
         build(source)
+    shutil.copy(DATABASE, BUILD)
 
 
 if __name__ == "__main__":
