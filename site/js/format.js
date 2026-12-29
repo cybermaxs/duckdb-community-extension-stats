@@ -17,6 +17,11 @@ export const formatDay = (time) => dayAndMonth.format(time);
 /** "25 Dec 2026" */
 export const formatDate = (time) => fullDate.format(time);
 
+const monthAndYear = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+
+/** "Dec 2026" */
+export const formatMonth = (time) => monthAndYear.format(time);
+
 /** "1,234,567" */
 export const formatNumber = (n) => (n == null ? "–" : Math.round(n).toLocaleString("en-US"));
 

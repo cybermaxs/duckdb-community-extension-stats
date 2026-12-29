@@ -304,15 +304,18 @@ button.hi:hover {
   padding: 3px;
   gap: 2px;
 }
-.seg button {
+.seg button,
+.seg a {
   border: 0;
   background: none;
   border-radius: 6px;
   padding: 4px 11px;
   font-size: 13px;
   color: var(--ink2);
+  text-decoration: none;
 }
-.seg button[aria-pressed="true"] {
+.seg button[aria-pressed="true"],
+.seg a[aria-current="page"] {
   background: var(--ink);
   color: var(--surface);
 }
@@ -590,18 +593,32 @@ footer {
     display: none;
   }
 }
+@media (max-width: 800px) {
+  /* The search box gets its own line, below the title and the switch. */
+  header .wrap {
+    flex-wrap: wrap;
+    gap: 10px 24px;
+  }
+  .find {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
 @media (max-width: 620px) {
   .wrap {
     padding-inline: 14px;
   }
   header .wrap {
-    flex-direction: column;
+    flex-flow: column;
     align-items: stretch;
     gap: 10px;
   }
+  header .seg {
+    align-self: start;
+  }
   .find {
+    flex-basis: auto;
     margin: 0;
-    max-width: none;
     width: 100%;
   }
   .c-share,

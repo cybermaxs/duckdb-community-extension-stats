@@ -1,6 +1,7 @@
 -- Each row is one check. Any problem stops the update before it is published.
+-- pipeline/transform.py sets the variables, which differ between community and core extensions.
 select 'the current week looks complete' as check_name, count(*) as problems
-from weeks where is_current and (extensions < 200 or total_downloads < 100000)
+from weeks where is_current and (extensions < getvariable('min_extensions') or total_downloads < getvariable('min_downloads'))
 
 union all
 select 'there is exactly one current week', abs(count(*) - 1) from weeks where is_current
