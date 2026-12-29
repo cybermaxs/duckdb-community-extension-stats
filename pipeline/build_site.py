@@ -1,18 +1,18 @@
-"""Turn the tables into a static site in build/.
+"""Turn the tables into a static site in build/, with a page for community extensions, one for core extensions and one for all.
 
 SITE_URL is the public address, used by link previews. GitHub Actions passes the
 address configured in the Pages settings, so a custom domain needs no code change.
 """
 import json
 import os
+import re
 import shutil
-from pathlib import Path
 
 import duckdb
 
-ROOT = Path(__file__).resolve().parent.parent
+from sources import ALL, COMMUNITY, PAGES, ROOT, SOURCES, Source
+
 BUILD = ROOT / "build"
-DATABASE = ROOT / "data" / "extension_stats.duckdb"
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000").rstrip("/")
 
 
@@ -40,14 +40,33 @@ def top_six_by_colour(db: duckdb.DuckDBPyConnection) -> list[str]:
     return colours
 
 
-def main() -> None:
-    shutil.rmtree(BUILD, ignore_errors=True)
-    shutil.copytree(ROOT / "site", BUILD)
-    shutil.copy(DATABASE, BUILD)
-    page = BUILD / "index.html"
-    page.write_text(page.read_text().replace("__SITE_URL__", SITE_URL))
+def fill_in(page: str, source: Source) -> str:
+    """Replace the placeholders of site/index.html."""
+    links = [f'<a href="{s.url}/downloads-last-week.json">DuckDB</a>' for s in SOURCES if s is source]
+    if source is ALL:
+        links = [f'<a href="{s.url}/downloads-last-week.json">DuckDB ({s.name})</a>' for s in SOURCES]
+    if source is not COMMUNITY:
+        # The preview picture shows community numbers.
+        page = re.sub(r'.*"(og:image|twitter:card).*\n', "", page)
+    for name, value in {
+        "__SITE_URL__": f"{SITE_URL}/{source.folder}".rstrip("/"),
+        "__SOURCE__ ": "" if source is ALL else f"{source.name} ",
+        "__SOURCE_LINKS__": " and ".join(links),
+        "__TOP__": "../" if source.folder else "./",
+        f'data-page="{source.name}"': 'aria-current="page"',
+    }.items():
+        page = page.replace(name, value)
+    return page
 
-    with duckdb.connect(str(DATABASE), read_only=True) as db:
+
+def build(source: Source) -> None:
+    folder = BUILD / source.folder
+    shutil.copytree(ROOT / "site", folder, dirs_exist_ok=True)
+    shutil.copy(source.database, folder)
+    page = folder / "index.html"
+    page.write_text(fill_in(page.read_text(), source))
+
+    with duckdb.connect(str(source.database), read_only=True) as db:
         weeks = db.sql(
             "select week_date::varchar, total_downloads::bigint, background_level, distortion, is_typical from weeks order by week_date"
         ).fetchall()
@@ -84,8 +103,11 @@ def main() -> None:
             start, *values = series.setdefault(extension, [position[week]])
             series[extension].extend([None] * (position[week] - start - len(values)) + [downloads])
         colours = top_six_by_colour(db)
+        # On the page with both, each extension says which kind it is.
+        kinds = dict(db.sql("from extension_sources").fetchall()) if source is ALL else {}
 
     data = {
+        "source": source.name,
         "weeks": [dict(zip(("d", "total", "bg", "flag", "typical"), w)) for w in weeks],
         "periods": {p[0]: dict(zip(("from", "to", "total", "chg", "bg", "odd"), p[1:])) for p in periods},
         "releases": releases,
@@ -96,12 +118,19 @@ def main() -> None:
                 zip(("name", "first", "firstExact", "best", "listed", "desc", "lang", "repo"), e),
                 p=figures.get(e[0], {}),  # Empty if it had no downloads in any period, or the one before.
                 series=series[e[0]],
+                **({"kind": kinds[e[0]]} if kinds else {}),
             )
             for e in extensions
         ],
     }
-    (BUILD / "data.json").write_text(json.dumps(data, separators=(",", ":")))
-    print(f"Built {len(extensions)} extensions over {len(weeks)} weeks, up to {weeks[-1][0]}")
+    (folder / "data.json").write_text(json.dumps(data, separators=(",", ":")))
+    print(f"Built {len(extensions)} {source.name} extensions over {len(weeks)} weeks, up to {weeks[-1][0]}")
+
+
+def main() -> None:
+    shutil.rmtree(BUILD, ignore_errors=True)
+    for source in PAGES:
+        build(source)
 
 
 if __name__ == "__main__":

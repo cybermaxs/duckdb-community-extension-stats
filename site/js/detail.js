@@ -1,7 +1,7 @@
 // The side panel about one extension.
 import { drawChart, hideTip } from "./chart.js";
 import { addToComparison } from "./compare.js";
-import { byName, colourOf, pointsOf, realUse, weeks } from "./data.js";
+import { byName, colourOf, isCore, kindOf, pointsOf, realUse, weeks } from "./data.js";
 import { $, changeLabel, copyText, el } from "./dom.js";
 import { formatDate, formatNumber, formatShare } from "./format.js";
 import { PERIODS, lastPeriod, linkTo, setUrl, updateUrl, view } from "./view.js";
@@ -71,10 +71,12 @@ const button = (label, onclick, className = "btn") =>
 const link = (label, href) => el("a", { className: "btn", href, target: "_blank", rel: "noopener" }, label);
 
 /** "Written in C++ · first seen 6 Oct 2024" */
-function origin({ language, firstSeen, isFirstSeenExact }) {
+function origin(extension) {
+  const { language, firstSeen, isFirstSeenExact } = extension;
   const orEarlier = isFirstSeenExact ? "" : " or earlier";
   const seen = `first seen ${formatDate(firstSeen)}${orEarlier}`;
-  return language ? `Written in ${language} · ${seen}` : seen;
+  const kind = kindOf(extension);
+  return [kind && `${kind} extension`, language && `Written in ${language}`, seen].filter(Boolean).join(" · ");
 }
 
 function figures(extension) {
@@ -98,6 +100,8 @@ function figures(extension) {
 
 /** One sentence on whether people really use it. */
 function verdict(extension) {
+  // Core extensions are far above automated traffic, so there is nothing to tell apart.
+  if (isCore && extension.downloads >= 5) return null;
   const [text, colour] = describeUse(extension);
   const node = el("p", { className: "say" }, text);
   node.style.setProperty("--c", `var(${colour})`);
@@ -123,12 +127,14 @@ function describeUse(extension) {
   }
 }
 
-function howToInstall({ name, isListed }) {
+function howToInstall({ name, isListed, isCore }) {
   if (!isListed) {
-    const text = "Not in DuckDB’s community repository today. It may have been removed, renamed or moved.";
+    const text = isCore
+      ? "Not in the list of extensions that comes with DuckDB. It may be old, new or experimental."
+      : "Not in DuckDB’s community repository today. It may have been removed, renamed or moved.";
     return [el("p", { className: "sub", style: "margin-top:24px" }, text)];
   }
-  const sql = `INSTALL ${name} FROM community;\nLOAD ${name};`;
+  const sql = `INSTALL ${name}${isCore ? "" : " FROM community"};\nLOAD ${name};`;
   return [
     el(
       "div",
@@ -140,13 +146,16 @@ function howToInstall({ name, isListed }) {
   ];
 }
 
-function actions({ name, isListed, repo }) {
+function actions({ name, isListed, isCore, repo }) {
   const compare = () => {
     panel.close();
     addToComparison(name);
     $("compare").scrollIntoView({ block: "center" });
   };
-  const documentation = `https://duckdb.org/community_extensions/extensions/${name}.html`;
+  // The pages of core extensions follow no single naming rule, so link to the list of them.
+  const documentation = isCore
+    ? "https://duckdb.org/docs/current/core_extensions/overview"
+    : `https://duckdb.org/community_extensions/extensions/${name}.html`;
   return el(
     "div",
     { className: "row", style: "margin-top:22px" },

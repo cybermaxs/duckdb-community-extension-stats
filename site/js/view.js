@@ -6,7 +6,7 @@ export const PERIODS = { 7: "7 days", 30: "30 days", 90: "90 days" };
 export const RANGES = {
   "3m": { label: "3 months", days: 91 },
   "6m": { label: "6 months", days: 183 },
-  all: { label: "Since Nov 2025", days: Infinity },
+  all: { label: "Since", days: Infinity }, // js/trends.js adds the first month
 };
 
 export const SCALES = { log: "Log", linear: "Linear" };

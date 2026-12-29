@@ -1,6 +1,6 @@
 // The highlight cards, and the table of extensions with its tabs.
 import { sparkline } from "./chart.js";
-import { colourOf, latest, ranked, rankings, realUse, recentPoints, totals } from "./data.js";
+import { colourOf, isCore, kindOf, latest, ranked, rankings, realUse, recentPoints, totals } from "./data.js";
 import { openDetail } from "./detail.js";
 import { $, changeLabel, el } from "./dom.js";
 import { formatDay, formatNumber, formatShare, formatShort } from "./format.js";
@@ -110,15 +110,17 @@ $("tabs").onkeydown = (event) => {
 
 function explanation() {
   const before = view.period === "7" ? "the last few normal weeks" : `the ${PERIODS[view.period]} before`;
+  const busyCore = isCore && "with at least 1,000 downloads a week"; // the limits set by isBusy in data.js
   switch (view.tab) {
     case "top":
       return `Downloads in the ${lastPeriod()}. Click any row for details.`;
     case "new":
+      if (isCore) return `First seen in the ${lastPeriod()}.`;
       return `First seen in the ${lastPeriod()}. The median extension gets ${formatNumber(totals.background)} downloads a week, probably from automated traffic, so “Real use” shows who stands out: some from 2 times that level, strong from 5.`;
     case "up":
-      return `A typical week is up at least 10% on ${before}, among extensions with well above the usual background downloads.`;
+      return `A typical week is up at least 10% on ${before}, among extensions ${busyCore || "with well above the usual background downloads"}.`;
     case "down":
-      return `A typical week is down at least 10% on ${before}, among extensions that normally get well above the usual background downloads.`;
+      return `A typical week is down at least 10% on ${before}, among extensions ${busyCore || "that normally get well above the usual background downloads"}.`;
   }
 }
 
@@ -150,7 +152,7 @@ function columns(list) {
     const weekly = { title: "Typical week", className: "c-bar", cell: barsOf("weekly") };
     const seen = { title: "First seen", className: "c-num c-first", cell: (e) => formatDay(e.firstSeen) };
     const use = { title: "Real use", className: "c-sig", cell: realUsePill };
-    return [rank, extension, weekly, seen, use, trend];
+    return [rank, extension, weekly, seen, ...(isCore ? [] : [use]), trend];
   }
   // No bars: one giant would flatten them, and the change is what matters.
   const weekly = { title: "Per week", className: "r c-num", cell: (e) => formatShort(e.weekly) };
@@ -168,11 +170,13 @@ function table(list) {
   return el("table", {}, el("thead", {}, el("tr", {}, ...heads)), el("tbody", {}, ...rows));
 }
 
-function nameAndDescription({ name, description }) {
+function nameAndDescription(extension) {
+  const { name, description } = extension;
+  const text = [kindOf(extension), description].filter(Boolean).join(" · ");
   const cell = document.createDocumentFragment();
   cell.append(
     el("button", { type: "button", className: "name clip" }, name),
-    el("div", { className: "sub clip", title: description || "" }, description || ""),
+    el("div", { className: "sub clip", title: description || "" }, text),
   );
   return cell;
 }

@@ -6,6 +6,8 @@ import { RANGES, view } from "./view.js";
 export const COLOURS = [1, 2, 3, 4, 5, 6].map((number) => `var(--s${number})`);
 
 // Other files can read these, but only this file can change them.
+export let isCore = false; // on the page about core extensions
+export let isAll = false; // on the page about both community and core extensions
 export let weeks = []; // { time, total, distortion: "bulk", "low" or null, downloads: Map of name to downloads }
 export let latest; // the last week
 export let releases = []; // { version, time }
@@ -23,6 +25,8 @@ export async function loadData() {
   const response = await fetch("data.json", { cache: "no-cache" });
   if (!response.ok) throw Error(response.status);
   const data = await response.json();
+  isCore = data.source === "core";
+  isAll = data.source === "all";
 
   weeks = data.weeks.map((week) => ({
     time: toTime(week.d),
@@ -35,6 +39,7 @@ export async function loadData() {
   periods = data.periods;
   extensions = data.extensions.map((extension) => ({
     name: extension.name,
+    isCore: isCore || extension.kind === "core",
     description: extension.desc,
     language: extension.lang,
     repo: extension.repo,
@@ -89,11 +94,19 @@ export function applyPeriod() {
   ranked = [...extensions].sort((a, b) => b.downloads - a.downloads);
 }
 
+/** Whether an extension has enough downloads for a change to mean something. */
+function isBusy(extension) {
+  // Most core extensions are really used, so the median one says nothing about automated traffic.
+  if (isCore) return Math.max(extension.weekly, extension.weeklyBefore) >= 1000;
+  return Math.max(extension.timesBackground, extension.timesBackgroundBefore) >= 3;
+}
+
+/** "Core" or "Community", on the page where that is not obvious. */
+export const kindOf = (extension) => isAll && (extension.isCore ? "Core" : "Community");
+
 /** The ranking behind each tab. */
 export function rankings() {
-  const busy = ranked.filter(
-    (e) => e.change != null && Math.max(e.timesBackground, e.timesBackgroundBefore) >= 3,
-  );
+  const busy = ranked.filter((e) => e.change != null && isBusy(e));
   return {
     top: ranked.filter((e) => e.downloads > 0),
     new: ranked.filter((e) => e.isNew && e.weekly >= 20).sort((a, b) => b.weekly - a.weekly),

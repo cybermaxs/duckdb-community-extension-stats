@@ -1,10 +1,10 @@
-"""Add DuckDB's published download counts to data/extension_stats.duckdb.
+"""Add DuckDB's published download counts to the databases in data/, one per source.
 
 Every snapshot covers the 7 days before its date. DuckDB overwrites its daily
 file, so raw.snapshots is the only daily history.
 
   python pipeline/ingest.py              today's file, plus recent weeks we lack
-  python pipeline/ingest.py --backfill   the whole weekly archive
+  python pipeline/ingest.py --backfill   the whole weekly archive, as for a new database
 """
 import argparse
 import http.client
@@ -19,20 +19,18 @@ import urllib.request
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
-from pathlib import Path
 
 import duckdb
 import yaml
 
-BASE = "https://community-extensions.duckdb.org"
+from sources import CORE, SOURCES, Source
+
 DESCRIPTIONS = "https://codeload.github.com/duckdb/community-extensions/tar.gz/refs/heads/main"
 RELEASES = "https://api.github.com/repos/duckdb/duckdb/releases?per_page=100"
-DATABASE = Path(__file__).resolve().parent.parent / "data" / "extension_stats.duckdb"
 
 
-def fetch(path: str) -> bytes | None:
-    """Return the file, or None if DuckDB does not have it. Other errors stop the run."""
-    url = path if path.startswith("https://") else f"{BASE}/{path}"
+def fetch(url: str) -> bytes | None:
+    """Return the file, or None if there is none. Other errors stop the run."""
     headers = {"User-Agent": "extension-stats"}
     # GitHub allows few anonymous API calls, and its own runners share that allowance.
     if url.startswith("https://api.github.com/") and os.environ.get("GITHUB_TOKEN"):
@@ -104,6 +102,22 @@ def save_descriptions(db: duckdb.DuckDBPyConnection) -> None:
     db.execute("commit")
 
 
+def save_core_descriptions(db: duckdb.DuckDBPyConnection) -> None:
+    """Store what each core extension does. DuckDB itself comes with that list."""
+    db.execute("begin")
+    db.execute("delete from raw.extension_info")
+    db.execute(
+        """
+        insert into raw.extension_info (extension, description)
+        select extension_name, description
+        from duckdb_extensions()
+        -- It also has the community extensions installed on this computer.
+        where installed_from is distinct from 'community'
+        """
+    )
+    db.execute("commit")
+
+
 def save_releases(db: duckdb.DuckDBPyConnection) -> None:
     """Store DuckDB's release dates. Nice to have, so problems keep yesterday's version."""
     try:
@@ -124,7 +138,7 @@ def save_releases(db: duckdb.DuckDBPyConnection) -> None:
     db.execute("commit")
 
 
-def archive_paths(db: duckdb.DuckDBPyConnection, today: date, backfill: bool) -> list[str]:
+def archive_urls(db: duckdb.DuckDBPyConnection, source: Source, today: date, backfill: bool) -> list[str]:
     if backfill:
         # Older files zero-pad the week number, so try both spellings.
         weeks = [(y, w) for y in range(2024, today.year + 1) for w in range(1, 54)]
@@ -134,21 +148,19 @@ def archive_paths(db: duckdb.DuckDBPyConnection, today: date, backfill: bool) ->
         stored = {row[0] for row in db.execute("select distinct snapshot_date from raw.snapshots").fetchall()}
         sundays = [today - timedelta(days=today.isoweekday() % 7 + 7 * i) for i in range(8)]
         names = [f"{d.year}/{d.isocalendar().week}" for d in sundays if d not in stored]
-    return [f"download-stats-weekly/{name}.json" for name in names]
+    return [f"{source.url}/download-stats-weekly/{name}.json" for name in names]
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--backfill", action="store_true")
-    args = parser.parse_args()
-
-    latest = fetch("downloads-last-week.json")
+def ingest(source: Source, backfill: bool = False) -> int:
+    """Update the database of one source. Returns how many files had new numbers."""
+    latest = fetch(f"{source.url}/downloads-last-week.json")
     if latest is None:
-        raise SystemExit("downloads-last-week.json is gone: has DuckDB moved it?")
+        raise SystemExit(f"{source.url}/downloads-last-week.json is gone: has DuckDB moved it?")
 
-    DATABASE.parent.mkdir(exist_ok=True)
+    backfill = backfill or not source.database.exists()
+    source.database.parent.mkdir(parents=True, exist_ok=True)
     # People download this file, so create it in a format that older versions of DuckDB can read.
-    with duckdb.connect(str(DATABASE), config={"storage_compatibility_version": "v1.4.0"}) as db:
+    with duckdb.connect(str(source.database), config={"storage_compatibility_version": "v1.4.0"}) as db:
         db.execute("create schema if not exists raw")
         db.execute("create table if not exists raw.snapshots (snapshot_date date, extension varchar, downloads bigint)")
         db.execute(
@@ -156,14 +168,26 @@ def main() -> None:
             " (extension varchar, description varchar, language varchar, github_repo varchar)"
         )
         db.execute("create table if not exists raw.releases (version varchar, released_on date)")
-        save_descriptions(db)
+        if source is CORE:
+            save_core_descriptions(db)
+        else:
+            save_descriptions(db)
         save_releases(db)
         with ThreadPoolExecutor(8) as pool:
-            bodies = [b for b in pool.map(fetch, archive_paths(db, snapshot_date(latest), args.backfill)) if b]
+            bodies = [b for b in pool.map(fetch, archive_urls(db, source, snapshot_date(latest), backfill)) if b]
         added = sum([save(db, body) for body in sorted([*bodies, latest], key=snapshot_date)])
         count, newest = db.execute("select count(distinct snapshot_date), max(snapshot_date) from raw.snapshots").fetchone()
 
-    print(f"{added} new, {count} snapshots, newest {newest}")
+    print(f"{source.name}: {added} new, {count} snapshots, newest {newest}")
+    return added
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--backfill", action="store_true")
+    args = parser.parse_args()
+
+    added = sum([ingest(source, args.backfill) for source in SOURCES])
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
             output.write(f"added={added}\n")

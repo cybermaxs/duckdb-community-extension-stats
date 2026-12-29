@@ -1,14 +1,26 @@
 // "Trends": total downloads, and the share of the top extensions.
 import { drawChart } from "./chart.js";
 import { drawComparison, keepComparison } from "./compare.js";
-import { colourOf, massDownloads, ranked, releaseBetween, releases, topNames, weeksInRange } from "./data.js";
+import {
+  colourOf,
+  massDownloads,
+  ranked,
+  releaseBetween,
+  releases,
+  topNames,
+  weeks as allWeeks,
+  weeksInRange,
+} from "./data.js";
 import { openDetail } from "./detail.js";
 import { $, dot, drawOptions, el } from "./dom.js";
-import { DAY, formatDay, formatShare } from "./format.js";
+import { DAY, formatDay, formatMonth, formatShare } from "./format.js";
 import { RANGES, lastPeriod, view } from "./view.js";
 
 export function drawTrends() {
-  const ranges = Object.entries(RANGES).map(([key, { label }]) => [key, label]);
+  const ranges = Object.entries(RANGES).map(([key, { label }]) => [
+    key,
+    key === "all" ? `${label} ${formatMonth(allWeeks[0].time)}` : label,
+  ]);
   drawOptions("range", ranges, view.range, (range) => {
     view.range = range;
     drawTrends();
