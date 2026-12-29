@@ -5,7 +5,7 @@ select
     snapshot_date,
     extension,
     downloads
-from raw.snapshots
+from source_snapshots
 where downloads is not null
   and regexp_full_match(extension, '[a-z0-9][a-z0-9_]*')
   and snapshot_date >= date '2025-11-16';

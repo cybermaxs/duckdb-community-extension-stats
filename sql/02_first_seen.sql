@@ -3,12 +3,12 @@
 create or replace temp view stg_first_seen as
 with snapshots as (
     select snapshot_date, lag(snapshot_date) over (order by snapshot_date) as previous_date
-    from (select distinct snapshot_date from raw.snapshots)
+    from (select distinct snapshot_date from source_snapshots)
 ),
 
 first_seen as (
     select extension, min(snapshot_date) as first_seen
-    from raw.snapshots
+    from source_snapshots
     where downloads >= 5
     group by extension
 )

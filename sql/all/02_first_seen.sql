@@ -1,23 +1,17 @@
 -- Replaces sql/02_first_seen.sql: when each extension first appeared in either source.
 -- Their archives have different holes, so work it out for each before combining them.
 create or replace temp view stg_first_seen as
-with downloads as (
-    select 'community' as source, * from community.raw.snapshots
-    union all
-    select 'core' as source, * from core.raw.snapshots
-),
-
-snapshots as (
+with snapshots as (
     select
         source,
         snapshot_date,
         lag(snapshot_date) over (partition by source order by snapshot_date) as previous_date
-    from (select distinct source, snapshot_date from downloads)
+    from (select distinct source, snapshot_date from raw.snapshots)
 ),
 
 first_seen as (
     select source, extension, min(snapshot_date) as first_seen
-    from downloads
+    from raw.snapshots
     where downloads >= 5
     group by source, extension
 )

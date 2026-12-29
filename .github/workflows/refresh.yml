@@ -34,14 +34,13 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Build and check the tables
         run: uv run python pipeline/transform.py
-      - name: Save the databases
-        # Community and core. Git ignores data/all/, which is made from them.
+      - name: Save the database
         # Even if a model or check failed, so we never lose a day of raw data.
         if: ${{ !cancelled() && steps.ingest.outcome == 'success' && steps.ingest.outputs.added != '0' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
+          git add data/extension_stats.duckdb
           git commit -m "chore(data): update to $(date -u +%F)"
           git push
       - id: pages

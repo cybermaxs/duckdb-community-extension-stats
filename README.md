@@ -14,12 +14,12 @@ GitHub Actions runs this every day, after DuckDB updates its numbers, and once m
 2. **Transform** (`pipeline/transform.py`): runs the numbered files in `sql/`, which clean the data, mark distorted weeks and compare each extension with its typical week. Then it runs `sql/checks.sql`. If a model or check fails, the tables and the site keep yesterday's version. To add a table, add a numbered file.
 3. **Publish** (`pipeline/build_site.py`): writes the results next to the static page in `site/` and deploys to GitHub Pages. The page is plain HTML, CSS and JavaScript: `site/js/` has one file per section of the page, and a few shared ones.
 
-`data/extension_stats.duckdb` holds everything about community extensions, and `data/core/extension_stats.duckdb` the same for core extensions. Both updated files are committed daily:
+`data/extension_stats.duckdb` holds everything, and the updated file is committed daily:
 
 | Table | One row per |
 |---|---|
-| `raw.snapshots` | extension and published file, as published |
-| `raw.extension_info` | extension, with what it does |
+| `raw.snapshots` | extension and published file, as published, with its `source`: `community` or `core` |
+| `raw.extension_info` | extension and `source`, with what it does |
 | `raw.releases` | DuckDB release |
 | `weeks` | week, with totals and distorted weeks marked |
 | `weekly_downloads` | extension and week |
@@ -27,6 +27,8 @@ GitHub Actions runs this every day, after DuckDB updates its numbers, and once m
 | `extension_periods` | extension and period |
 | `extensions` | extension, with its rank, share and change against a typical week |
 | `releases` | DuckDB release since November 2025, without fixes for older versions |
+
+These tables are about community extensions. The schema `core` has the same ones for core extensions, such as `core.weeks`, and the schema `combined` for both together. `combined.extension_sources` says which kind each extension is.
 
 ## Run it locally
 

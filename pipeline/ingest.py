@@ -1,4 +1,4 @@
-"""Add DuckDB's published download counts to the databases in data/, one per source.
+"""Add DuckDB's published download counts to the database, for each source.
 
 Every snapshot covers the 7 days before its date. DuckDB overwrites its daily
 file, so raw.snapshots is the only daily history.
@@ -23,7 +23,7 @@ from datetime import date, timedelta
 import duckdb
 import yaml
 
-from sources import CORE, SOURCES, Source
+from sources import CORE, DATABASE, SOURCES, Source
 
 DESCRIPTIONS = "https://codeload.github.com/duckdb/community-extensions/tar.gz/refs/heads/main"
 RELEASES = "https://api.github.com/repos/duckdb/duckdb/releases?per_page=100"
@@ -55,26 +55,30 @@ def snapshot_date(body: bytes) -> date:
     return date.fromisoformat(json.loads(body)["_last_update"][:10])
 
 
-def save(db: duckdb.DuckDBPyConnection, body: bytes) -> bool:
+def save(db: duckdb.DuckDBPyConnection, source: Source, body: bytes) -> bool:
     """Store one file. Returns False if we already have exactly these numbers."""
     day = snapshot_date(body)
     published = {k: v for k, v in json.loads(body).items() if isinstance(v, int)}
-    stored = dict(db.execute("select extension, downloads from raw.snapshots where snapshot_date = ?", [day]).fetchall())
+    stored = dict(
+        db.execute(
+            "select extension, downloads from raw.snapshots where source = ? and snapshot_date = ?", [source.name, day]
+        ).fetchall()
+    )
     # An empty file must not replace good data. One old archive file is empty.
     if not published or published == stored:
         return False
     db.execute("begin")
-    db.execute("delete from raw.snapshots where snapshot_date = ?", [day])
+    db.execute("delete from raw.snapshots where source = ? and snapshot_date = ?", [source.name, day])
     db.execute(
-        "insert into raw.snapshots select ?, unnest(?::varchar[]), unnest(?::bigint[])",
-        [day, list(published), list(published.values())],
+        "insert into raw.snapshots select ?, ?, unnest(?::varchar[]), unnest(?::bigint[])",
+        [source.name, day, list(published), list(published.values())],
     )
     db.execute("commit")
     return True
 
 
-def save_descriptions(db: duckdb.DuckDBPyConnection) -> None:
-    """Store what each extension does. Nice to have, so problems keep yesterday's version."""
+def save_community_descriptions(db: duckdb.DuckDBPyConnection) -> None:
+    """Store what each community extension does. Nice to have, so problems keep yesterday's version."""
     rows = []
     try:
         with tarfile.open(fileobj=io.BytesIO(fetch(DESCRIPTIONS) or b""), mode="r:gz") as archive:
@@ -97,19 +101,19 @@ def save_descriptions(db: duckdb.DuckDBPyConnection) -> None:
         print(f"::warning::Descriptions not updated: only {len(rows)} found")
         return
     db.execute("begin")
-    db.execute("delete from raw.extension_info")
-    db.executemany("insert into raw.extension_info values (?, ?, ?, ?)", rows)
+    db.execute("delete from raw.extension_info where source = 'community'")
+    db.executemany("insert into raw.extension_info values ('community', ?, ?, ?, ?)", rows)
     db.execute("commit")
 
 
 def save_core_descriptions(db: duckdb.DuckDBPyConnection) -> None:
     """Store what each core extension does. DuckDB itself comes with that list."""
     db.execute("begin")
-    db.execute("delete from raw.extension_info")
+    db.execute("delete from raw.extension_info where source = 'core'")
     db.execute(
         """
-        insert into raw.extension_info (extension, description)
-        select extension_name, description
+        insert into raw.extension_info (source, extension, description)
+        select 'core', extension_name, description
         from duckdb_extensions()
         -- It also has the community extensions installed on this computer.
         where installed_from is distinct from 'community'
@@ -138,6 +142,11 @@ def save_releases(db: duckdb.DuckDBPyConnection) -> None:
     db.execute("commit")
 
 
+def stored_days(db: duckdb.DuckDBPyConnection, source: Source) -> set[date]:
+    days = db.execute("select distinct snapshot_date from raw.snapshots where source = ?", [source.name]).fetchall()
+    return {day for (day,) in days}
+
+
 def archive_urls(db: duckdb.DuckDBPyConnection, source: Source, today: date, backfill: bool) -> list[str]:
     if backfill:
         # Older files zero-pad the week number, so try both spellings.
@@ -145,41 +154,44 @@ def archive_urls(db: duckdb.DuckDBPyConnection, source: Source, today: date, bac
         names = dict.fromkeys(f"{y}/{w}" for y, w in weeks) | dict.fromkeys(f"{y}/{w:02}" for y, w in weeks)
     else:
         # Archive files are named after calendar year + ISO week, which disagree around New Year.
-        stored = {row[0] for row in db.execute("select distinct snapshot_date from raw.snapshots").fetchall()}
+        stored = stored_days(db, source)
         sundays = [today - timedelta(days=today.isoweekday() % 7 + 7 * i) for i in range(8)]
         names = [f"{d.year}/{d.isocalendar().week}" for d in sundays if d not in stored]
     return [f"{source.url}/download-stats-weekly/{name}.json" for name in names]
 
 
-def ingest(source: Source, backfill: bool = False) -> int:
-    """Update the database of one source. Returns how many files had new numbers."""
+def ingest(db: duckdb.DuckDBPyConnection, source: Source, backfill: bool = False) -> int:
+    """Add the numbers of one source. Returns how many files had new ones."""
     latest = fetch(f"{source.url}/downloads-last-week.json")
     if latest is None:
         raise SystemExit(f"{source.url}/downloads-last-week.json is gone: has DuckDB moved it?")
 
-    backfill = backfill or not source.database.exists()
-    source.database.parent.mkdir(parents=True, exist_ok=True)
-    # People download this file, so create it in a format that older versions of DuckDB can read.
-    with duckdb.connect(str(source.database), config={"storage_compatibility_version": "v1.4.0"}) as db:
-        db.execute("create schema if not exists raw")
-        db.execute("create table if not exists raw.snapshots (snapshot_date date, extension varchar, downloads bigint)")
-        db.execute(
-            "create table if not exists raw.extension_info"
-            " (extension varchar, description varchar, language varchar, github_repo varchar)"
-        )
-        db.execute("create table if not exists raw.releases (version varchar, released_on date)")
-        if source is CORE:
-            save_core_descriptions(db)
-        else:
-            save_descriptions(db)
-        save_releases(db)
-        with ThreadPoolExecutor(8) as pool:
-            bodies = [b for b in pool.map(fetch, archive_urls(db, source, snapshot_date(latest), backfill)) if b]
-        added = sum([save(db, body) for body in sorted([*bodies, latest], key=snapshot_date)])
-        count, newest = db.execute("select count(distinct snapshot_date), max(snapshot_date) from raw.snapshots").fetchone()
+    if source is CORE:
+        save_core_descriptions(db)
+    else:
+        save_community_descriptions(db)
+    backfill = backfill or not stored_days(db, source)
+    with ThreadPoolExecutor(8) as pool:
+        bodies = [b for b in pool.map(fetch, archive_urls(db, source, snapshot_date(latest), backfill)) if b]
+    added = sum([save(db, source, body) for body in sorted([*bodies, latest], key=snapshot_date)])
 
-    print(f"{source.name}: {added} new, {count} snapshots, newest {newest}")
+    days = stored_days(db, source)
+    print(f"{source.name}: {added} new, {len(days)} snapshots, newest {max(days)}")
     return added
+
+
+def create_tables(db: duckdb.DuckDBPyConnection) -> None:
+    """For a new database."""
+    db.execute("create schema if not exists raw")
+    db.execute(
+        "create table if not exists raw.snapshots"
+        " (source varchar, snapshot_date date, extension varchar, downloads bigint)"
+    )
+    db.execute(
+        "create table if not exists raw.extension_info"
+        " (source varchar, extension varchar, description varchar, language varchar, github_repo varchar)"
+    )
+    db.execute("create table if not exists raw.releases (version varchar, released_on date)")
 
 
 def main() -> None:
@@ -187,7 +199,12 @@ def main() -> None:
     parser.add_argument("--backfill", action="store_true")
     args = parser.parse_args()
 
-    added = sum([ingest(source, args.backfill) for source in SOURCES])
+    DATABASE.parent.mkdir(exist_ok=True)
+    # People download this file, so create it in a format that older versions of DuckDB can read.
+    with duckdb.connect(str(DATABASE), config={"storage_compatibility_version": "v1.4.0"}) as db:
+        create_tables(db)
+        save_releases(db)
+        added = sum([ingest(db, source, args.backfill) for source in SOURCES])
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
             output.write(f"added={added}\n")
